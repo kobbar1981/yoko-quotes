@@ -39,7 +39,7 @@ body{margin:0;background:#f3f9fd;color:#16324a;direction:rtl}
 .chk.on{background:#2f9ad6}
 .sheet{position:fixed;inset:0;background:#0006;display:none;align-items:flex-end;z-index:20}
 .sheet>div{background:#f3f9fd;width:100%;border-radius:16px 16px 0 0;padding:10px 0 16px}
-.sheet .btn{position:static;margin:10px;width:calc(100% - 20px)}
+.sheet .btn{position:sticky;bottom:8px;margin:10px;width:calc(100% - 20px)}
 #paper{display:none}
 .paper{background:#fff;margin:10px;padding:16px;font-size:13px;box-shadow:0 1px 6px #0003}
 .paper table{width:100%;border-collapse:collapse}.paper td,.paper th{border-bottom:1px solid #ddd;padding:5px 3px;text-align:right}
@@ -187,13 +187,37 @@ function render(){
 }
 function grouped(list,fn){const arr=[];let last=null;list.forEach(i=>{if(tab==='הכל'&&i.cat!==last){arr.push(`<div class=h>${i.cat}</div>`);last=i.cat}arr.push(fn(i))});return arr}
 function tabsHtml(){return `<div class=tabs>`+['הכל',...CATS].map(c=>`<div class="${c===tab?'on':''}" onclick="tab='${c}';render()">${c}</div>`).join('')+`</div>`}
+const SUSHI={rolls:1.5,ppr:8};
+let sType='';
+const STYPES=[['דגים',17,20],['חצי דגים / צמחוני',19,22],['צמחוני',18,21]];
+function sushiPlan(){
+ const g=+S.quote.guests||0,t=STYPES.find(x=>x[0]===sType);
+ if(!t||!g||!SUSHI.ppr)return null;
+ const L=S.items.find(i=>i.id==t[1]),M=S.items.find(i=>i.id==t[2]);
+ const need=Math.ceil(g*SUSHI.rolls*SUSHI.ppr);let best=null;
+ for(let a=0;a<=Math.ceil(need/96);a++)for(let b=0;b<=Math.ceil(need/64);b++){
+  if(a*96+b*64<need||a+b===0)continue;const c=a*L.price+b*M.price;
+  const o=a*96+b*64-need;if(!best||o<best.o||(o===best.o&&c<best.c))best={a,b,c,o,L,M,need}}
+ return best;
+}
+function sushiBox(){
+ const g=+S.quote.guests||0;let h=`<div class=f style="display:block"><b>סושי לפי אורחים</b><div style="display:flex;gap:6px;margin:8px 0">`+STYPES.map(x=>`<div class="${sType===x[0]?'on':''}" style="flex:1;text-align:center;padding:8px 2px;border-radius:16px;font-size:13px;background:${sType===x[0]?'#2f9bd8':'#e3f1fa'};color:${sType===x[0]?'#fff':'#222'}" onclick="sType='${x[0]}';drawPick()">${x[0]}</div>`).join('')+`</div>`;
+ const pl=sushiPlan();
+ if(!g)h+=`<small>יש להזין מספר אורחים</small>`;
+ else if(!SUSHI.ppr)h+=`<small>ממתין להגדרה: כמה חתיכות ברול</small>`;
+ else if(!sType)h+=`<small>בחר סוג</small>`;
+ else if(pl)h+=`<div>${pl.a?pl.a+' × '+pl.L.name+'<br>':''}${pl.b?pl.b+' × '+pl.M.name+'<br>':''}<small>מינימום ${SUSHI.rolls} רולים לאורח: ${pl.need} חתיכות, מוזמנות ${pl.need+pl.o}</small><br><b>סה״כ ₪${fmt(pl.c)}</b></div><button class=btn style="position:static" onclick="addSushi()">הוסף פלטות</button>`;
+ return h+`</div>`;
+}
+function addSushi(){const p=sushiPlan();if(!p)return;if(p.a)addRow(p.L,p.a);if(p.b)addRow(p.M,p.b);autoFill();save();document.getElementById('sheet').style.display='none';render()}
 function openPick(){
  picked={};const sh=document.getElementById('sheet');sh.style.display='flex';drawPick();
 }
 function drawPick(){
- const sh=document.getElementById('sheet');
+ const sh=document.getElementById('sheet');const old=sh.firstElementChild,st=old?old.scrollTop:0;
  const list=S.items.filter(i=>tab==='הכל'||i.cat===tab);
- sh.innerHTML=`<div style="max-height:85vh;overflow:auto"><div class=top style="position:static"><span>הוסף מהרשימה</span></div>${tabsHtml().replace(/render\(\)/g,'drawPick()')}`+grouped(list,i=>`<div class=row style="grid-template-columns:1fr 80px" onclick="pk(${i.id})"><span><span class="chk ${picked[i.id]?'on':''}">${picked[i.id]?'✓':''}</span>${i.name}</span><span class=p>${i.free?'ללא חיוב':(i.price?'₪'+fmt(i.price):'<b style=color:#c0392b>דרוש מחיר</b>')}</span></div>`).join('')+`<div class=f onclick="customRow()" style="color:#1d6fa5;font-weight:700;justify-content:center">+ שורה מותאמת (למשל ללא חיוב)</div><button class=btn onclick="addPicked()">הוסף ${Object.keys(picked).length||''} נבחרו</button></div>`;
+ sh.innerHTML=`<div style="max-height:85vh;overflow:auto"><div class=top style="position:static"><span>הוסף מהרשימה</span></div>${tabsHtml().replace(/render\(\)/g,'drawPick()')}`+(tab==='סושי'?sushiBox():'')+grouped(list,i=>`<div class=row style="grid-template-columns:1fr 80px" onclick="pk(${i.id})"><span><span class="chk ${picked[i.id]?'on':''}">${picked[i.id]?'✓':''}</span>${i.name}</span><span class=p>${i.free?'ללא חיוב':(i.price?'₪'+fmt(i.price):'<b style=color:#c0392b>דרוש מחיר</b>')}</span></div>`).join('')+`<div class=f onclick="customRow()" style="color:#1d6fa5;font-weight:700;justify-content:center">+ שורה מותאמת (למשל ללא חיוב)</div><button class=btn onclick="addPicked()">הוסף ${Object.keys(picked).length||''} נבחרו</button></div>`;
+ const nw=sh.firstElementChild;if(nw)nw.scrollTop=st;
 }
 function customRow(){const n=prompt('שם השורה');if(!n)return;const q=+prompt('כמות','1')||1;const p=prompt('מחיר ליחידה (ריק = ללא חיוב)','');const pr=+p||0;S.quote.rows.push({itemId:0,name:n,qty:q,price:pr,free:pr?0:1});save();render()}
 function pk(id){picked[id]=!picked[id];if(!picked[id])delete picked[id];drawPick()}
