@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#cfe9f8">
 <link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <title>הצעות מחיר</title>
 <style>
 *{box-sizing:border-box;font-family:"Noto Sans Hebrew",Arial,sans-serif}
@@ -65,15 +66,9 @@ const defaults={
  {id:9,name:"חמגשית אורז מוקפץ גדולה",cat:"חמגשיות",price:43,free:0,eff:"sides"},
  {id:10,name:"חמגשית אורז מאודה גדולה",cat:"חמגשיות",price:43,free:0,eff:"sides"},
  {id:11,name:"חמגשית תפ״א מוקפצים גדולה",cat:"חמגשיות",price:43,free:0,eff:"sides"},
- {id:12,name:"חמוצים יפנים גדול",cat:"תוספות",price:0,free:1,eff:""},
- {id:13,name:"חמגשית חצילים בטמפורה",cat:"חמגשיות",price:0,free:1,eff:"sides"},
- {id:14,name:"רטוב סויה",cat:"תוספות",price:0,free:1,eff:""},
- {id:15,name:"ספייסי מיונז",cat:"תוספות",price:0,free:1,eff:""},
- {id:16,name:"טריאקי",cat:"תוספות",price:0,free:1,eff:""},
  {id:18,name:"סושי דגים 64 יח׳",cat:"סושי",price:330,free:0,eff:"small",feeds:4},
  {id:21,name:"סושי צמחוני 64 יח׳",cat:"סושי",price:260,free:0,eff:"small",feeds:4},
- {id:22,name:"סושי דגים/צמחוני 64 יח׳",cat:"סושי",price:310,free:0,eff:"small",feeds:4},
- {id:17,name:"צ׳ופסטיק",cat:"תוספות",price:0,free:1,eff:""}],
+ {id:22,name:"סושי דגים/צמחוני 64 יח׳",cat:"סושי",price:310,free:0,eff:"small",feeds:4} ],
  rules:{perGuest:0.75,meatShare:3,discount:5,vat:18},
  quote:{customer:'',phone:'',date:'',guests:20,rows:[]},
  nid:40};
@@ -163,8 +158,9 @@ function openPick(){
 function drawPick(){
  const sh=document.getElementById('sheet');
  const list=S.items.filter(i=>tab==='הכל'||i.cat===tab);
- sh.innerHTML=`<div style="max-height:85vh;overflow:auto"><div class=top style="position:static"><span>הוסף מהרשימה</span></div>${tabsHtml().replace(/render\(\)/g,'drawPick()')}`+list.map(i=>`<div class=row style="grid-template-columns:1fr 80px" onclick="pk(${i.id})"><span><span class="chk ${picked[i.id]?'on':''}">${picked[i.id]?'✓':''}</span>${i.name}</span><span class=p>${i.free?'ללא חיוב':(i.price?'₪'+fmt(i.price):'<b style=color:#c0392b>דרוש מחיר</b>')}</span></div>`).join('')+`<button class=btn onclick="addPicked()">הוסף ${Object.keys(picked).length||''} נבחרו</button></div>`;
+ sh.innerHTML=`<div style="max-height:85vh;overflow:auto"><div class=top style="position:static"><span>הוסף מהרשימה</span></div>${tabsHtml().replace(/render\(\)/g,'drawPick()')}`+list.map(i=>`<div class=row style="grid-template-columns:1fr 80px" onclick="pk(${i.id})"><span><span class="chk ${picked[i.id]?'on':''}">${picked[i.id]?'✓':''}</span>${i.name}</span><span class=p>${i.free?'ללא חיוב':(i.price?'₪'+fmt(i.price):'<b style=color:#c0392b>דרוש מחיר</b>')}</span></div>`).join('')+`<div class=f onclick="customRow()" style="color:#1d6fa5;font-weight:700;justify-content:center">+ שורה מותאמת (למשל ללא חיוב)</div><button class=btn onclick="addPicked()">הוסף ${Object.keys(picked).length||''} נבחרו</button></div>`;
 }
+function customRow(){const n=prompt('שם השורה');if(!n)return;const q=+prompt('כמות','1')||1;const p=prompt('מחיר ליחידה (ריק = ללא חיוב)','');const pr=+p||0;S.quote.rows.push({itemId:0,name:n,qty:q,price:pr,free:pr?0:1});save();render()}
 function pk(id){picked[id]=!picked[id];if(!picked[id])delete picked[id];drawPick()}
 function addPicked(){Object.keys(picked).forEach(id=>addRow(S.items.find(i=>i.id==id),1));save();render()}
 function editItem(id){
