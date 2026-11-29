@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#cfe9f8">
+<link rel="manifest" href="manifest.json">
+<title>הצעות מחיר</title>
+<style>
+*{box-sizing:border-box;font-family:"Noto Sans Hebrew",Arial,sans-serif}
+body{margin:0;background:#f3f9fd;color:#16324a;direction:rtl}
+.top{background:#cfe9f8;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:18px;position:sticky;top:0;z-index:5}
+.top button{background:none;border:0;font-size:22px;color:#16324a}
+.menu{position:absolute;left:10px;top:48px;background:#fff;border-radius:10px;box-shadow:0 2px 10px #0003;display:none;z-index:9}
+.menu div{padding:12px 18px;font-size:15px;border-bottom:1px solid #eee}
+.wrap{padding-bottom:150px}
+.f{margin:8px 10px;background:#fff;border-radius:10px;padding:0 12px;min-height:42px;display:flex;justify-content:space-between;align-items:center;font-size:14px;gap:8px}
+.f small{color:#6b8aa3;white-space:nowrap}
+.f input,.f select{border:0;font-size:15px;text-align:right;width:100%;background:none;outline:0;direction:rtl}
+.h{margin:10px 14px 2px;font-size:12px;color:#6b8aa3}
+.row{display:grid;grid-template-columns:1fr 96px 74px;align-items:center;gap:6px;background:#fff;margin:4px 10px;border-radius:10px;min-height:42px;border-inline-start:5px solid #5bb7e6;padding:2px 8px;font-size:14px}
+.row.free{border-inline-start-color:#7fd6b0}
+.row .p{text-align:left;direction:ltr;font-weight:600;font-size:13px}
+.q{display:flex;align-items:center;justify-content:space-between;direction:ltr;background:#e6f4fc;border-radius:16px;height:30px;padding:0 4px}
+.q b{width:26px;text-align:center;font-size:18px;color:#1d6fa5;cursor:pointer;user-select:none}
+.q span{font-weight:700;min-width:20px;text-align:center}
+.btn{position:fixed;bottom:12px;right:10px;left:10px;height:46px;border-radius:23px;background:#2f9ad6;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:16px;border:0;width:calc(100% - 20px)}
+.btn2{background:#fff;color:#1d6fa5;border:2px solid #2f9ad6;bottom:66px}
+.card{margin:6px 10px;background:#e6f4fc;border-radius:12px;padding:8px 10px;font-size:14px}
+.ct{display:flex;justify-content:space-between;font-weight:700;margin-bottom:4px}
+.cr{display:flex;justify-content:space-between;align-items:center;height:34px}.cr .q{width:96px;background:#fff}
+.calc{font-size:11px;color:#4a6b86;margin-top:2px}
+.tag{font-size:11px;background:#e1f6ec;color:#2a8a5f;border-radius:8px;padding:1px 6px}
+.tabs{display:flex;gap:6px;margin:6px 10px;overflow:auto}.tabs div{flex:1;white-space:nowrap;text-align:center;padding:6px 10px;border-radius:14px;background:#e6f4fc;font-size:13px}.tabs .on{background:#2f9ad6;color:#fff}
+.fab{position:fixed;bottom:72px;left:14px;width:48px;height:48px;border-radius:24px;background:#2f9ad6;color:#fff;font-size:28px;display:flex;align-items:center;justify-content:center;border:0}
+.sum{margin:8px 10px;background:#fff;border-radius:12px;padding:8px 12px;font-size:14px}
+.sum div{display:flex;justify-content:space-between;height:28px;align-items:center}
+.tot{font-weight:800;font-size:17px;border-top:1px solid #dbe8f1}
+.chk{width:22px;height:22px;border-radius:6px;border:2px solid #5bb7e6;display:inline-block;margin-inline-end:8px;vertical-align:middle;text-align:center;line-height:18px;color:#fff;font-size:14px}
+.chk.on{background:#2f9ad6}
+.sheet{position:fixed;inset:0;background:#0006;display:none;align-items:flex-end;z-index:20}
+.sheet>div{background:#f3f9fd;width:100%;border-radius:16px 16px 0 0;padding:10px 0 16px}
+.sheet .btn{position:static;margin:10px;width:calc(100% - 20px)}
+#paper{display:none}
+.paper{background:#fff;margin:10px;padding:16px;font-size:13px;box-shadow:0 1px 6px #0003}
+.paper table{width:100%;border-collapse:collapse}.paper td,.paper th{border-bottom:1px solid #ddd;padding:5px 3px;text-align:right}
+.paper .lg{display:block;width:84px;height:84px;border-radius:50%;margin:0 auto 6px;object-fit:cover}
+.paper h2{text-align:center;margin:4px 0}.paper .c{text-align:center}
+@media print{body{background:#fff!important}body>*:not(#paper){display:none!important}#paper{display:block!important}.paper{box-shadow:none;margin:0}@page{margin:14mm}}
+</style></head><body>
+<div id="app"></div>
+<div id="paper"></div>
+<script>
+const KEY='quoteapp.v1';
+const CATS=['סלטים','חמגשיות','סושי','מנות ראשונות','תוספות'];
+const defaults={
+ items:[{id:1,name:"סושי דגים 96 יח׳",cat:"סושי",price:470,free:0,eff:"large",feeds:6},
+ {id:19,name:"סושי צמחוני 96 יח׳",cat:"סושי",price:360,free:0,eff:"large",feeds:6},
+ {id:20,name:"סושי דגים/צמחוני 96 יח׳",cat:"סושי",price:450,free:0,eff:"large",feeds:6},
+ {id:2,name:"1 יח׳ אגרול ירקות",cat:"מנות ראשונות",price:12,free:0,eff:""},
+ {id:3,name:"סלט יאם יוקו גדול",cat:"סלטים",price:140,free:0,eff:""},
+ {id:4,name:"סלט וואקמה גדול",cat:"סלטים",price:140,free:0,eff:""},
+ {id:5,name:"חמגשית עוף חמוץ מתוק גדולה",cat:"חמגשיות",price:71,free:0,eff:"meat"},
+ {id:6,name:"חמגשית בקר בירקות גדולה",cat:"חמגשיות",price:74,free:0,eff:"meat"},
+ {id:7,name:"חמגשית עוף ברוטב סצ׳ואן גדולה",cat:"חמגשיות",price:71,free:0,eff:"meat"},
+ {id:8,name:"חמגשית נודלס ירקות גדולה",cat:"חמגשיות",price:57,free:0,eff:"sides"},
+ {id:9,name:"חמגשית אורז מוקפץ גדולה",cat:"חמגשיות",price:43,free:0,eff:"sides"},
+ {id:10,name:"חמגשית אורז מאודה גדולה",cat:"חמגשיות",price:43,free:0,eff:"sides"},
+ {id:11,name:"חמגשית תפ״א מוקפצים גדולה",cat:"חמגשיות",price:43,free:0,eff:"sides"},
+ {id:12,name:"חמוצים יפנים גדול",cat:"תוספות",price:0,free:1,eff:""},
+ {id:13,name:"חמגשית חצילים בטמפורה",cat:"חמגשיות",price:0,free:1,eff:"sides"},
+ {id:14,name:"רטוב סויה",cat:"תוספות",price:0,free:1,eff:""},
+ {id:15,name:"ספייסי מיונז",cat:"תוספות",price:0,free:1,eff:""},
+ {id:16,name:"טריאקי",cat:"תוספות",price:0,free:1,eff:""},
+ {id:18,name:"סושי דגים 64 יח׳",cat:"סושי",price:330,free:0,eff:"small",feeds:4},
+ {id:21,name:"סושי צמחוני 64 יח׳",cat:"סושי",price:260,free:0,eff:"small",feeds:4},
+ {id:22,name:"סושי דגים/צמחוני 64 יח׳",cat:"סושי",price:310,free:0,eff:"small",feeds:4},
+ {id:17,name:"צ׳ופסטיק",cat:"תוספות",price:0,free:1,eff:""}],
+ rules:{perGuest:0.75,meatShare:3,discount:5,vat:18},
+ quote:{customer:'',phone:'',date:'',guests:20,rows:[]},
+ nid:40};
+let S=JSON.parse(localStorage.getItem(KEY)||'null')||defaults;
+const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+let view='quote',tab='הכל',menuOpen=false,editId=null,picked={};
+const fmt=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const EFF={small:'פלטה קטנה',large:'פלטה גדולה'};
+function calc(){
+ const q=S.quote,r=S.rules,g=+q.guests||0;
+ let covered=0,notes=[];
+ q.rows.forEach(w=>{const it=S.items.find(i=>i.id==w.itemId);if(it&&(it.eff==='small'||it.eff==='large')&&it.feeds>0){covered+=w.qty*it.feeds}});
+ const eff=Math.max(0,g-covered);
+ const base=Math.ceil(eff*r.perGuest);
+ const meat=Math.ceil(base/r.meatShare),sides=base-meat;
+ const line=covered?`${g} אורחים, ${covered} מכוסים בפלטות, נשארו ${eff} · ${eff}×${r.perGuest} מעוגל למעלה = ${base}`:`${g} אורחים · ${g}×${r.perGuest} מעוגל למעלה = ${base}`;
+ return {base,meat,sides,total:meat+sides,line};
+}
+function cur(e){return S.quote.rows.reduce((a,w)=>{const it=S.items.find(i=>i.id==w.itemId);return a+(it&&it.eff===e?w.qty:0)},0)}
+function totals(){
+ const sub=S.quote.rows.reduce((a,w)=>a+(w.free?0:w.qty*w.price),0);
+ const d=Math.round(sub*S.rules.discount)/100;
+ return {sub,d,total:sub-d};
+}
+function sortedRows(){const rs=S.quote.rows;return rs.filter(w=>!w.free).concat(rs.filter(w=>w.free))}
+function addRow(it,qty){
+ const e=S.quote.rows.find(w=>w.itemId==it.id);
+ if(e)e.qty+=qty;else S.quote.rows.push({itemId:it.id,name:it.name,qty,price:it.price,free:it.free});
+}
+function applySuggestion(){
+ const c=calc();const meatIt=S.items.find(i=>i.eff==='meat'),sidesIt=S.items.find(i=>i.eff==='sides');
+ [[meatIt,c.meat],[sidesIt,c.sides]].forEach(([it,n])=>{if(!it)return;const e=S.quote.rows.find(w=>w.itemId==it.id);if(e)e.qty=n;else if(n)addRow(it,n)});
+ S.quote.rows=S.quote.rows.filter(w=>w.qty>0);save();render();
+}
+function chg(i,d){const w=S.quote.rows[i];w.qty=Math.max(0,w.qty+d);if(!w.qty)S.quote.rows.splice(i,1);save();render()}
+function rowsHtml(){
+ return sortedRows().map(w=>{const i=S.quote.rows.indexOf(w);return `<div class="row ${w.free?'free':''}"><span>${w.name}</span><div class=q><b onclick="chg(${i},1)">+</b><span>${w.qty}</span><b onclick="chg(${i},-1)">−</b></div><span class=p>${w.free?'ללא חיוב':'₪'+fmt(w.qty*w.price)}</span></div>`}).join('');
+}
+function hdr(t,back){return `<div class=top><span>${back?`<button onclick="go('quote')">›</button>`:''}${t}</span><button onclick="toggleMenu()">⋮</button></div>
+<div class=menu id=menu style="display:${menuOpen?'block':'none'}"><div onclick="go('items')">רשימת הפריטים שלי</div><div onclick="go('rules')">חוקי חישוב כמות</div><div onclick="newQuote()">הצעה חדשה</div></div>`}
+function toggleMenu(){menuOpen=!menuOpen;document.getElementById('menu').style.display=menuOpen?'block':'none'}
+function go(v){view=v;menuOpen=false;render()}
+function newQuote(){if(confirm('להתחיל הצעה חדשה?')){S.quote={customer:'',phone:'',date:'',guests:20,rows:[]};save();go('quote')}}
+function setQ(k,v){S.quote[k]=v;save();if(k==='guests')render()}
+function render(){
+ const A=document.getElementById('app');
+ if(view==='quote'){
+  const c=calc(),t=totals();
+  A.innerHTML=hdr('הצעה חדשה')+`<div class=wrap>
+  <div class=f><input value="${S.quote.customer}" placeholder="שם הלקוח" onchange="setQ('customer',this.value)"><small>לקוח</small></div>
+  <div class=f><input type=tel value="${S.quote.phone||''}" placeholder="טלפון" onchange="setQ('phone',this.value)"><small>טלפון</small></div>
+  <div class=f><input type=date value="${S.quote.date}" onchange="setQ('date',this.value)"><small>תאריך אירוע</small></div>
+  <div class=f><input type=number inputmode=numeric value="${S.quote.guests}" onchange="setQ('guests',this.value)"><small>מספר אורחים</small></div>
+  <div class=card><div class=ct><span>מומלץ: ${c.total} חמגשיות</span><span class=tag>ניתן לשינוי בשורות</span></div>
+  <div class=cr><span>בשרית</span><span>מומלץ ${c.meat} · בהצעה ${cur('meat')}</span></div><div class=cr><span>תוספות</span><span>מומלץ ${c.sides} · בהצעה ${cur('sides')}</span></div>
+  <div class=calc>${c.line}</div></div>
+  <div class=h>פריטים בהצעה</div>${rowsHtml()}
+  <div class=h>שורות ללא חיוב בתחתית אוטומטית</div></div>
+  <button class=fab onclick="openPick()">+</button>
+  <button class=btn onclick="go('sum')">המשך לסיכום · ₪${fmt(t.total)}</button>
+  <div class=sheet id=sheet></div>`;
+ } else if(view==='sum'){
+  const t=totals();
+  A.innerHTML=hdr('סיכום',1)+`<div class=wrap><div class=sum><div><span>סכום לפני הנחה</span><span>₪${fmt(t.sub)}</span></div>
+  <div><span>הנחה <span class=tag>${S.rules.discount}%</span></span><span dir=ltr>-₪${fmt(t.d)}</span></div>
+  <div class=tot><span>סה"כ כולל מע"מ</span><span>₪${fmt(t.total)}</span></div></div>
+  <div class=f><input type=number value="${S.rules.discount}" onchange="S.rules.discount=+this.value;save();render()"><small>אחוז הנחה</small></div>
+  <div class=f><span>${S.rules.vat}%</span><small>מע"מ (כלול)</small></div></div>
+  <button class="btn btn2" onclick="shareWA()">שיתוף בוואטסאפ</button>
+  <button class=btn onclick="makePDF()">תצוגת PDF / שמירה</button>`;
+ } else if(view==='items'){
+  const list=S.items.filter(i=>tab==='הכל'||i.cat===tab);
+  A.innerHTML=hdr('רשימת הפריטים שלי',1)+`<div class=wrap>`+tabsHtml()+list.map(i=>`<div class=row style="grid-template-columns:1fr 80px 30px" onclick="editItem(${i.id})"><span>${i.name}</span><span class=p>${i.free?'ללא חיוב':(i.price?'₪'+fmt(i.price):'<b style=color:#c0392b>דרוש מחיר</b>')}</span><span style="color:#1d6fa5">✎</span></div>`).join('')+`</div><button class=fab onclick="editItem(0)">+</button><button class=btn onclick="go('quote')">שמירה</button><div class=sheet id=sheet></div>`;
+ } else if(view==='rules'){
+  const r=S.rules;
+  A.innerHTML=hdr('חוקי חישוב כמות',1)+`<div class=wrap>
+  <div class=f><input type=number step=0.05 value="${r.perGuest}" onchange="S.rules.perGuest=+this.value;save()"><small>חמגשיות לאורח</small></div>
+  <div class=f><input type=number value="${r.meatShare}" onchange="S.rules.meatShare=+this.value;save()"><small>אחת מכל כמה היא בשרית</small></div>
+  <div class=h>הפחתות</div>
+  <div class=f><span>לפי "מאכילה כמה אורחים" בכל פלטה</span><small>פלטות סושי</small></div><div class=f><span>לא מפחיתים</span><small>סלטים ואגרולים</small></div><div class=f><span>למעלה</span><small>עיגול</small></div></div><button class=btn onclick="go('quote')">שמירה</button>`;
+ }
+}
+function tabsHtml(){return `<div class=tabs>`+['הכל',...CATS].map(c=>`<div class="${c===tab?'on':''}" onclick="tab='${c}';render()">${c}</div>`).join('')+`</div>`}
+function openPick(){
+ picked={};const sh=document.getElementById('sheet');sh.style.display='flex';drawPick();
+}
+function drawPick(){
+ const sh=document.getElementById('sheet');
+ const list=S.items.filter(i=>tab==='הכל'||i.cat===tab);
+ sh.innerHTML=`<div style="max-height:85vh;overflow:auto"><div class=top style="position:static"><span>הוסף מהרשימה</span></div>${tabsHtml().replace(/render\(\)/g,'drawPick()')}`+list.map(i=>`<div class=row style="grid-template-columns:1fr 80px" onclick="pk(${i.id})"><span><span class="chk ${picked[i.id]?'on':''}">${picked[i.id]?'✓':''}</span>${i.name}</span><span class=p>${i.free?'ללא חיוב':(i.price?'₪'+fmt(i.price):'<b style=color:#c0392b>דרוש מחיר</b>')}</span></div>`).join('')+`<button class=btn onclick="addPicked()">הוסף ${Object.keys(picked).length||''} נבחרו</button></div>`;
+}
+function pk(id){picked[id]=!picked[id];if(!picked[id])delete picked[id];drawPick()}
+function addPicked(){Object.keys(picked).forEach(id=>addRow(S.items.find(i=>i.id==id),1));save();render()}
+function editItem(id){
+ editId=id;const it=S.items.find(i=>i.id==id)||{name:'',cat:CATS[0],price:0,free:0,eff:''};
+ const sh=document.getElementById('sheet');sh.style.display='flex';
+ sh.innerHTML=`<div><div class=top style="position:static"><span>${id?'עריכת פריט':'פריט חדש'}</span></div>
+ <div class=f><input id=en value="${it.name}"><small>שם</small></div>
+ <div class=f><input id=ep type=number value="${it.price}"><small>מחיר (כולל מע"מ)</small></div>
+ <div class=f><select id=ec>${CATS.map(c=>`<option ${c===it.cat?'selected':''}>${c}</option>`).join('')}</select><small>קטגוריה</small></div>
+ <div class=f><select id=ef><option value=0 ${it.free?'':'selected'}>רגיל</option><option value=1 ${it.free?'selected':''}>ללא חיוב</option></select><small>חיוב</small></div>
+ <div class=f><input id=efd type=number value="${it.feeds||''}" placeholder="רק לפלטות סושי"><small>מאכילה כמה אורחים</small></div>
+ <div class=f><select id=ee>${[['','ללא'],['meat','חמגשית בשרית'],['sides','חמגשית תוספות'],['small','פלטת סושי קטנה'],['large','פלטת סושי גדולה']].map(([v,l])=>`<option value="${v}" ${v===it.eff?'selected':''}>${l}</option>`).join('')}</select><small>משפיע על חישוב כמות</small></div>
+ <button class=btn onclick="saveItem()">שמירה</button>${id?'<button class="btn btn2" onclick="delItem()">מחיקה</button>':''}</div>`;
+}
+function saveItem(){
+ const v={name:en.value.trim(),price:+ep.value||0,cat:ec.value,free:+ef.value,eff:ee.value,feeds:+efd.value||0};if(!v.name)return;
+ if(editId){Object.assign(S.items.find(i=>i.id==editId),v)}else S.items.push({id:S.nid++,...v});
+ save();render()}
+function delItem(){if(confirm('למחוק?')){S.items=S.items.filter(i=>i.id!=editId);save();render()}}
+function paperHtml(){
+ const t=totals(),rs=sortedRows();
+ const d=(S.quote.date?S.quote.date.split('-').reverse().join('.'):new Date().toLocaleDateString('he-IL').replace(/\//g,'.'));
+ return `<div class=paper><div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #1a7a45;padding-bottom:8px"><div><h2 style="text-align:right;margin:0;font-size:22px">הצעת מחיר</h2><div>תאריך: ${d}</div></div><img class=lg style="margin:0" src="logo.jpg" onerror="this.style.display='none'"></div>
+ <div style="display:flex;justify-content:space-between;margin:10px 0"><span><b>לקוח/ה:</b> ${S.quote.customer||''}</span><span><b>טלפון:</b> <bdi>${S.quote.phone||''}</bdi></span></div>
+ <table><tr style="background:#1a7a45;color:#fff"><th>#</th><th>פריט</th><th>כמות</th><th>מחיר ליחידה ₪</th><th>סה"כ ₪</th></tr>${rs.map((w,i)=>`<tr><td>${i+1}</td><td>${w.name}</td><td>${w.qty}</td><td>${w.free?'—':fmt(w.price)}</td><td>${w.free?'ללא חיוב':fmt(w.qty*w.price)}</td></tr>`).join('')}</table>
+ <p style="display:flex;justify-content:space-between;margin:10px 0 0"><span>הנחה ${S.rules.discount}%</span><bdi>-${fmt(t.d)} ₪</bdi></p>
+ <p style="display:flex;justify-content:space-between;font-size:17px;font-weight:700;margin:4px 0"><span>סה"כ לתשלום:</span><bdi>${fmt(t.total)} ₪</bdi></p>
+ <p class=c style="font-weight:700;margin:2px">המחירים כוללים מע"מ</p>
+ <p class=c style="font-size:12px;color:#456;margin:6px 0">המנות באירוע מוגשות בקופסאות של 1100 מ"ל (מנת ווק אישית במסעדה: 750 מ"ל).</p>
+ <p class=c style="font-size:11px;color:#678;margin:2px">קניון אורות, אור עקיבא</p></div>`;
+}
+function makePDF(){document.getElementById('paper').innerHTML=paperHtml();
+ const a=document.getElementById('app');a.innerHTML=hdr('תצוגת PDF',1)+paperHtml()+`<button class=btn onclick="window.print()">שמירה כ-PDF / שיתוף</button>`}
+function shareWA(){
+ const t=totals(),rs=sortedRows();
+ const txt='*הצעת מחיר'+(S.quote.customer?' ל'+S.quote.customer:'')+'*\n'+rs.map((w,i)=>(i+1)+'. '+w.name+' x'+w.qty+(w.free?' (ללא חיוב)':' - ₪'+fmt(w.qty*w.price))).join('\n')+'\nהנחה '+S.rules.discount+'%: -₪'+fmt(t.d)+'\n*סה"כ ₪'+fmt(t.total)+' כולל מע"מ*';
+ if(navigator.share)navigator.share({text:txt}).catch(()=>{});else window.open('https://wa.me/?text='+encodeURIComponent(txt));
+}
+window.addEventListener('beforeprint',()=>{document.getElementById('paper').innerHTML=paperHtml()});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+render();
+</script></body></html>
