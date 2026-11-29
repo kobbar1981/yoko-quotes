@@ -185,10 +185,10 @@ function render(){
   <div class=f><span>לפי "מאכילה כמה אורחים" בכל פלטה</span><small>פלטות סושי</small></div><div class=f><span>לא מפחיתים</span><small>סלטים ואגרולים</small></div><div class=f><span>למעלה</span><small>עיגול</small></div></div><button class=btn onclick="go('quote')">שמירה</button>`;
  }
 }
-function grouped(list,fn){const arr=[];let last=null;list.forEach(i=>{if(tab==='הכל'&&i.cat!==last){arr.push(`<div class=h>${i.cat}</div>`);last=i.cat}arr.push(fn(i))});return arr}
+function grouped(list,fn){const arr=[];let last=null;list.forEach(i=>{if(tab==='הכל'&&i.cat!==last){arr.push(`<div class=h>${i.cat}</div>`+(picking&&i.cat==='סושי'?sushiBox():''));last=i.cat}arr.push(fn(i))});return arr}
 function tabsHtml(){return `<div class=tabs>`+['הכל',...CATS].map(c=>`<div class="${c===tab?'on':''}" onclick="tab='${c}';render()">${c}</div>`).join('')+`</div>`}
 const SUSHI={rolls:1.5,ppr:8};
-let sType='';
+let sType='',picking=false;
 const STYPES=[['דגים',17,20],['חצי דגים / צמחוני',19,22],['צמחוני',18,21]];
 function sushiPlan(){
  const g=+S.quote.guests||0,t=STYPES.find(x=>x[0]===sType);
@@ -216,8 +216,8 @@ function openPick(){
 function drawPick(){
  const sh=document.getElementById('sheet');const old=sh.firstElementChild,st=old?old.scrollTop:0;
  const list=S.items.filter(i=>tab==='הכל'||i.cat===tab);
- sh.innerHTML=`<div style="max-height:85vh;overflow:auto"><div class=top style="position:static"><span>הוסף מהרשימה</span></div>${tabsHtml().replace(/render\(\)/g,'drawPick()')}`+(tab==='סושי'?sushiBox():'')+grouped(list,i=>`<div class=row style="grid-template-columns:1fr 80px" onclick="pk(${i.id})"><span><span class="chk ${picked[i.id]?'on':''}">${picked[i.id]?'✓':''}</span>${i.name}</span><span class=p>${i.free?'ללא חיוב':(i.price?'₪'+fmt(i.price):'<b style=color:#c0392b>דרוש מחיר</b>')}</span></div>`).join('')+`<div class=f onclick="customRow()" style="color:#1d6fa5;font-weight:700;justify-content:center">+ שורה מותאמת (למשל ללא חיוב)</div><button class=btn onclick="addPicked()">הוסף ${Object.keys(picked).length||''} נבחרו</button></div>`;
- const nw=sh.firstElementChild;if(nw)nw.scrollTop=st;
+ sh.innerHTML=`<div style="max-height:85vh;overflow:auto"><div class=top style="position:static"><span>הוסף מהרשימה</span></div>${tabsHtml().replace(/render\(\)/g,'drawPick()')}`+(tab==='סושי'?sushiBox():'')+(picking=true,'')+grouped(list,i=>`<div class=row style="grid-template-columns:1fr 80px" onclick="pk(${i.id})"><span><span class="chk ${picked[i.id]?'on':''}">${picked[i.id]?'✓':''}</span>${i.name}</span><span class=p>${i.free?'ללא חיוב':(i.price?'₪'+fmt(i.price):'<b style=color:#c0392b>דרוש מחיר</b>')}</span></div>`).join('')+`<div class=f onclick="customRow()" style="color:#1d6fa5;font-weight:700;justify-content:center">+ שורה מותאמת (למשל ללא חיוב)</div><button class=btn onclick="addPicked()">הוסף ${Object.keys(picked).length||''} נבחרו</button></div>`;
+ picking=false;const nw=sh.firstElementChild;if(nw)nw.scrollTop=st;
 }
 function customRow(){const n=prompt('שם השורה');if(!n)return;const q=+prompt('כמות','1')||1;const p=prompt('מחיר ליחידה (ריק = ללא חיוב)','');const pr=+p||0;S.quote.rows.push({itemId:0,name:n,qty:q,price:pr,free:pr?0:1});save();render()}
 function pk(id){picked[id]=!picked[id];if(!picked[id])delete picked[id];drawPick()}
