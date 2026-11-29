@@ -51,28 +51,35 @@ body{margin:0;background:#f3f9fd;color:#16324a;direction:rtl}
 <div id="paper"></div>
 <script>
 const KEY='quoteapp.v1';
-const CATS=['סלטים','חמגשיות','סושי','מנות ראשונות','תוספות'];
+const CATS=['אגרולים','סלטים','חמגשיות','סושי'];
 const defaults={
- items:[{id:1,name:"סושי דגים 96 יח׳",cat:"סושי",price:470,free:0,eff:"large",feeds:6},
- {id:19,name:"סושי צמחוני 96 יח׳",cat:"סושי",price:360,free:0,eff:"large",feeds:6},
- {id:20,name:"סושי דגים/צמחוני 96 יח׳",cat:"סושי",price:450,free:0,eff:"large",feeds:6},
- {id:2,name:"1 יח׳ אגרול ירקות",cat:"מנות ראשונות",price:12,free:0,eff:""},
+ ver:3,items:[{id:1,name:"אגרולים ירקות",cat:"אגרולים",price:12,free:0,eff:""},
+ {id:2,name:"אגרולים עוף",cat:"אגרולים",price:0,free:0,eff:""},
  {id:3,name:"סלט יאם יוקו גדול",cat:"סלטים",price:140,free:0,eff:""},
  {id:4,name:"סלט וואקמה גדול",cat:"סלטים",price:140,free:0,eff:""},
- {id:5,name:"חמגשית עוף חמוץ מתוק גדולה",cat:"חמגשיות",price:71,free:0,eff:"meat"},
- {id:6,name:"חמגשית בקר בירקות גדולה",cat:"חמגשיות",price:74,free:0,eff:"meat"},
- {id:7,name:"חמגשית עוף ברוטב סצ׳ואן גדולה",cat:"חמגשיות",price:71,free:0,eff:"meat"},
- {id:8,name:"חמגשית נודלס ירקות גדולה",cat:"חמגשיות",price:57,free:0,eff:"sides"},
- {id:9,name:"חמגשית אורז מוקפץ גדולה",cat:"חמגשיות",price:43,free:0,eff:"sides"},
- {id:10,name:"חמגשית אורז מאודה גדולה",cat:"חמגשיות",price:43,free:0,eff:"sides"},
- {id:11,name:"חמגשית תפ״א מוקפצים גדולה",cat:"חמגשיות",price:43,free:0,eff:"sides"},
- {id:18,name:"סושי דגים 64 יח׳",cat:"סושי",price:330,free:0,eff:"small",feeds:4},
+ {id:5,name:"אורז מאודה",cat:"חמגשיות",price:43,free:0,eff:"sides"},
+ {id:6,name:"אורז מוקפץ",cat:"חמגשיות",price:43,free:0,eff:"sides"},
+ {id:7,name:"תפוח אדמה ברוטב מתקתק",cat:"חמגשיות",price:0,free:0,eff:"sides"},
+ {id:8,name:"ירקות מוקפצים",cat:"חמגשיות",price:0,free:0,eff:"sides"},
+ {id:9,name:"חצילים בטמפורה",cat:"חמגשיות",price:0,free:0,eff:"sides"},
+ {id:10,name:"נודלס עם ירקות צמחוני",cat:"חמגשיות",price:57,free:0,eff:"sides"},
+ {id:11,name:"נודלס עם ירקות צמחוני חריף",cat:"חמגשיות",price:0,free:0,eff:"sides"},
+ {id:12,name:"עוף עם ירקות ברוטב מתקתק",cat:"חמגשיות",price:0,free:0,eff:"meat"},
+ {id:13,name:"בקר עם ירקות ברוטב מתקתק",cat:"חמגשיות",price:0,free:0,eff:"meat"},
+ {id:14,name:"עוף עם ירקות ברוטב סיצ׳ואן חריף",cat:"חמגשיות",price:0,free:0,eff:"meat"},
+ {id:15,name:"בקר עם ירקות ברוטב סיצ׳ואן חריף",cat:"חמגשיות",price:0,free:0,eff:"meat"},
+ {id:16,name:"עוף חמוץ מתוק",cat:"חמגשיות",price:71,free:0,eff:"meat"},
+ {id:17,name:"סושי דגים 96 יח׳",cat:"סושי",price:470,free:0,eff:"large",feeds:6},
+ {id:18,name:"סושי צמחוני 96 יח׳",cat:"סושי",price:360,free:0,eff:"large",feeds:6},
+ {id:19,name:"סושי דגים/צמחוני 96 יח׳",cat:"סושי",price:450,free:0,eff:"large",feeds:6},
+ {id:20,name:"סושי דגים 64 יח׳",cat:"סושי",price:330,free:0,eff:"small",feeds:4},
  {id:21,name:"סושי צמחוני 64 יח׳",cat:"סושי",price:260,free:0,eff:"small",feeds:4},
- {id:22,name:"סושי דגים/צמחוני 64 יח׳",cat:"סושי",price:310,free:0,eff:"small",feeds:4} ],
+ {id:22,name:"סושי דגים/צמחוני 64 יח׳",cat:"סושי",price:310,free:0,eff:"small",feeds:4}],
  rules:{perGuest:0.75,meatShare:3,discount:5,vat:18},
  quote:{customer:'',phone:'',date:'',guests:20,rows:[]},
- nid:40};
+ nid:60};
 let S=JSON.parse(localStorage.getItem(KEY)||'null')||defaults;
+if(!S.ver||S.ver<defaults.ver){S.items=defaults.items;S.nid=defaults.nid;S.ver=defaults.ver;S.quote.rows=S.quote.rows.map(w=>({...w,itemId:0}));}
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 let view='quote',tab='הכל',menuOpen=false,editId=null,picked={};
 const fmt=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -93,10 +100,11 @@ function totals(){
  const d=Math.round(sub*S.rules.discount)/100;
  return {sub,d,total:sub-d};
 }
-function sortedRows(){const rs=S.quote.rows;return rs.filter(w=>!w.free).concat(rs.filter(w=>w.free))}
+function ord(w){const k=S.items.findIndex(i=>i.id==w.itemId);return k<0?999:k}
+function sortedRows(){const rs=S.quote.rows.slice().sort((a,b)=>ord(a)-ord(b));return rs.filter(w=>!w.free).concat(rs.filter(w=>w.free))}
 function addRow(it,qty){
  const e=S.quote.rows.find(w=>w.itemId==it.id);
- if(e)e.qty+=qty;else S.quote.rows.push({itemId:it.id,name:it.name,qty,price:it.price,free:it.free});
+ if(e)e.qty+=qty;else S.quote.rows.push({itemId:it.id,name:it.cat==='חמגשיות'?'חמגשית '+it.name+' גדולה':it.name,qty,price:it.price,free:it.free});
 }
 function applySuggestion(){
  const c=calc();const meatIt=S.items.find(i=>i.eff==='meat'),sidesIt=S.items.find(i=>i.eff==='sides');
@@ -141,7 +149,7 @@ function render(){
   <button class=btn onclick="makePDF()">תצוגת PDF / שמירה</button>`;
  } else if(view==='items'){
   const list=S.items.filter(i=>tab==='הכל'||i.cat===tab);
-  A.innerHTML=hdr('רשימת הפריטים שלי',1)+`<div class=wrap>`+tabsHtml()+list.map(i=>`<div class=row style="grid-template-columns:1fr 80px 30px" onclick="editItem(${i.id})"><span>${i.name}</span><span class=p>${i.free?'ללא חיוב':(i.price?'₪'+fmt(i.price):'<b style=color:#c0392b>דרוש מחיר</b>')}</span><span style="color:#1d6fa5">✎</span></div>`).join('')+`</div><button class=fab onclick="editItem(0)">+</button><button class=btn onclick="go('quote')">שמירה</button><div class=sheet id=sheet></div>`;
+  A.innerHTML=hdr('רשימת הפריטים שלי',1)+`<div class=wrap>`+tabsHtml()+grouped(list,i=>`<div class=row style="grid-template-columns:1fr 80px 30px" onclick="editItem(${i.id})"><span>${i.name}</span><span class=p>${i.free?'ללא חיוב':(i.price?'₪'+fmt(i.price):'<b style=color:#c0392b>דרוש מחיר</b>')}</span><span style="color:#1d6fa5">✎</span></div>`).join('')+`</div><button class=fab onclick="editItem(0)">+</button><button class=btn onclick="go('quote')">שמירה</button><div class=sheet id=sheet></div>`;
  } else if(view==='rules'){
   const r=S.rules;
   A.innerHTML=hdr('חוקי חישוב כמות',1)+`<div class=wrap>
@@ -151,6 +159,7 @@ function render(){
   <div class=f><span>לפי "מאכילה כמה אורחים" בכל פלטה</span><small>פלטות סושי</small></div><div class=f><span>לא מפחיתים</span><small>סלטים ואגרולים</small></div><div class=f><span>למעלה</span><small>עיגול</small></div></div><button class=btn onclick="go('quote')">שמירה</button>`;
  }
 }
+function grouped(list,fn){const arr=[];let last=null;list.forEach(i=>{if(tab==='הכל'&&i.cat!==last){arr.push(`<div class=h>${i.cat}</div>`);last=i.cat}arr.push(fn(i))});return arr}
 function tabsHtml(){return `<div class=tabs>`+['הכל',...CATS].map(c=>`<div class="${c===tab?'on':''}" onclick="tab='${c}';render()">${c}</div>`).join('')+`</div>`}
 function openPick(){
  picked={};const sh=document.getElementById('sheet');sh.style.display='flex';drawPick();
@@ -158,7 +167,7 @@ function openPick(){
 function drawPick(){
  const sh=document.getElementById('sheet');
  const list=S.items.filter(i=>tab==='הכל'||i.cat===tab);
- sh.innerHTML=`<div style="max-height:85vh;overflow:auto"><div class=top style="position:static"><span>הוסף מהרשימה</span></div>${tabsHtml().replace(/render\(\)/g,'drawPick()')}`+list.map(i=>`<div class=row style="grid-template-columns:1fr 80px" onclick="pk(${i.id})"><span><span class="chk ${picked[i.id]?'on':''}">${picked[i.id]?'✓':''}</span>${i.name}</span><span class=p>${i.free?'ללא חיוב':(i.price?'₪'+fmt(i.price):'<b style=color:#c0392b>דרוש מחיר</b>')}</span></div>`).join('')+`<div class=f onclick="customRow()" style="color:#1d6fa5;font-weight:700;justify-content:center">+ שורה מותאמת (למשל ללא חיוב)</div><button class=btn onclick="addPicked()">הוסף ${Object.keys(picked).length||''} נבחרו</button></div>`;
+ sh.innerHTML=`<div style="max-height:85vh;overflow:auto"><div class=top style="position:static"><span>הוסף מהרשימה</span></div>${tabsHtml().replace(/render\(\)/g,'drawPick()')}`+grouped(list,i=>`<div class=row style="grid-template-columns:1fr 80px" onclick="pk(${i.id})"><span><span class="chk ${picked[i.id]?'on':''}">${picked[i.id]?'✓':''}</span>${i.name}</span><span class=p>${i.free?'ללא חיוב':(i.price?'₪'+fmt(i.price):'<b style=color:#c0392b>דרוש מחיר</b>')}</span></div>`).join('')+`<div class=f onclick="customRow()" style="color:#1d6fa5;font-weight:700;justify-content:center">+ שורה מותאמת (למשל ללא חיוב)</div><button class=btn onclick="addPicked()">הוסף ${Object.keys(picked).length||''} נבחרו</button></div>`;
 }
 function customRow(){const n=prompt('שם השורה');if(!n)return;const q=+prompt('כמות','1')||1;const p=prompt('מחיר ליחידה (ריק = ללא חיוב)','');const pr=+p||0;S.quote.rows.push({itemId:0,name:n,qty:q,price:pr,free:pr?0:1});save();render()}
 function pk(id){picked[id]=!picked[id];if(!picked[id])delete picked[id];drawPick()}
