@@ -53,7 +53,7 @@ body{margin:0;background:#f3f9fd;color:#16324a;direction:rtl}
 const KEY='quoteapp.v1';
 const CATS=['אגרולים','סלטים','חמגשיות','סושי'];
 const defaults={
- ver:3,items:[{id:1,name:"אגרולים ירקות",cat:"אגרולים",price:12,free:0,eff:""},
+ ver:4,items:[{id:1,name:"אגרולים ירקות",cat:"אגרולים",price:12,free:0,eff:""},
  {id:2,name:"אגרולים עוף",cat:"אגרולים",price:0,free:0,eff:""},
  {id:3,name:"סלט יאם יוקו גדול",cat:"סלטים",price:140,free:0,eff:""},
  {id:4,name:"סלט וואקמה גדול",cat:"סלטים",price:140,free:0,eff:""},
@@ -75,11 +75,11 @@ const defaults={
  {id:20,name:"סושי דגים 64 יח׳",cat:"סושי",price:330,free:0,eff:"small",feeds:4},
  {id:21,name:"סושי צמחוני 64 יח׳",cat:"סושי",price:260,free:0,eff:"small",feeds:4},
  {id:22,name:"סושי דגים/צמחוני 64 יח׳",cat:"סושי",price:310,free:0,eff:"small",feeds:4}],
- rules:{perGuest:0.75,meatShare:3,discount:5,vat:18},
+ rules:{perGuest:0.75,meatShare:3,discount:0,vat:18},
  quote:{customer:'',phone:'',date:'',guests:20,rows:[]},
  nid:60};
 let S=JSON.parse(localStorage.getItem(KEY)||'null')||defaults;
-if(!S.ver||S.ver<defaults.ver){S.items=defaults.items;S.nid=defaults.nid;S.ver=defaults.ver;S.quote.rows=S.quote.rows.map(w=>({...w,itemId:0}));}
+if(!S.ver||S.ver<defaults.ver){S.items=defaults.items;S.nid=defaults.nid;S.ver=defaults.ver;S.rules.discount=0;S.quote.rows=S.quote.rows.map(w=>({...w,itemId:0}));}
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 let view='quote',tab='הכל',menuOpen=false,editId=null,picked={};
 const fmt=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -104,14 +104,25 @@ function ord(w){const k=S.items.findIndex(i=>i.id==w.itemId);return k<0?999:k}
 function sortedRows(){const rs=S.quote.rows.slice().sort((a,b)=>ord(a)-ord(b));return rs.filter(w=>!w.free).concat(rs.filter(w=>w.free))}
 function addRow(it,qty){
  const e=S.quote.rows.find(w=>w.itemId==it.id);
- if(e)e.qty+=qty;else S.quote.rows.push({itemId:it.id,name:it.cat==='חמגשיות'?'חמגשית '+it.name+' גדולה':it.name,qty,price:it.price,free:it.free});
+ if(e)e.qty+=qty;else S.quote.rows.push({auto:1,itemId:it.id,name:it.cat==='חמגשיות'?'חמגשית '+it.name+' גדולה':it.name,qty,price:it.price,free:it.free});
+}
+function autoFill(){
+ const c=calc();
+ const rows=S.quote.rows,eff=w=>{const it=S.items.find(i=>i.id==w.itemId);return it?it.eff:''};
+ [['meat',c.meat],['sides',c.sides]].forEach(([e,n])=>{
+  const rs=rows.filter(w=>eff(w)===e&&w.auto);if(!rs.length)return;
+  const fixed=rows.filter(w=>eff(w)===e&&!w.auto).reduce((a,w)=>a+w.qty,0);
+  const left=Math.max(0,n-fixed),each=Math.floor(left/rs.length);let rem=left-each*rs.length;
+  rs.forEach(w=>{w.qty=each+(rem-->0?1:0)});
+ });
+ S.quote.rows=rows.filter(w=>w.qty>0||!w.auto);
 }
 function applySuggestion(){
  const c=calc();const meatIt=S.items.find(i=>i.eff==='meat'),sidesIt=S.items.find(i=>i.eff==='sides');
  [[meatIt,c.meat],[sidesIt,c.sides]].forEach(([it,n])=>{if(!it)return;const e=S.quote.rows.find(w=>w.itemId==it.id);if(e)e.qty=n;else if(n)addRow(it,n)});
  S.quote.rows=S.quote.rows.filter(w=>w.qty>0);save();render();
 }
-function chg(i,d){const w=S.quote.rows[i];w.qty=Math.max(0,w.qty+d);if(!w.qty)S.quote.rows.splice(i,1);save();render()}
+function chg(i,d){const w=S.quote.rows[i];w.auto=0;w.qty=Math.max(0,w.qty+d);if(!w.qty)S.quote.rows.splice(i,1);autoFill();save();render()}
 function rowsHtml(){
  return sortedRows().map(w=>{const i=S.quote.rows.indexOf(w);return `<div class="row ${w.free?'free':''}"><span>${w.name}</span><div class=q><b onclick="chg(${i},1)">+</b><span>${w.qty}</span><b onclick="chg(${i},-1)">−</b></div><span class=p>${w.free?'ללא חיוב':'₪'+fmt(w.qty*w.price)}</span></div>`}).join('');
 }
@@ -120,7 +131,7 @@ function hdr(t,back){return `<div class=top><span>${back?`<button onclick="go('q
 function toggleMenu(){menuOpen=!menuOpen;document.getElementById('menu').style.display=menuOpen?'block':'none'}
 function go(v){view=v;menuOpen=false;render()}
 function newQuote(){if(confirm('להתחיל הצעה חדשה?')){S.quote={customer:'',phone:'',date:'',guests:20,rows:[]};save();go('quote')}}
-function setQ(k,v){S.quote[k]=v;save();if(k==='guests')render()}
+function setQ(k,v){S.quote[k]=v;if(k==='guests')autoFill();save();if(k==='guests')render()}
 function render(){
  const A=document.getElementById('app');
  if(view==='quote'){
@@ -171,7 +182,7 @@ function drawPick(){
 }
 function customRow(){const n=prompt('שם השורה');if(!n)return;const q=+prompt('כמות','1')||1;const p=prompt('מחיר ליחידה (ריק = ללא חיוב)','');const pr=+p||0;S.quote.rows.push({itemId:0,name:n,qty:q,price:pr,free:pr?0:1});save();render()}
 function pk(id){picked[id]=!picked[id];if(!picked[id])delete picked[id];drawPick()}
-function addPicked(){Object.keys(picked).forEach(id=>addRow(S.items.find(i=>i.id==id),1));save();render()}
+function addPicked(){Object.keys(picked).forEach(id=>addRow(S.items.find(i=>i.id==id),1));autoFill();save();render()}
 function editItem(id){
  editId=id;const it=S.items.find(i=>i.id==id)||{name:'',cat:CATS[0],price:0,free:0,eff:''};
  const sh=document.getElementById('sheet');sh.style.display='flex';
@@ -195,7 +206,7 @@ function paperHtml(){
  return `<div class=paper><div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #1a7a45;padding-bottom:8px"><div><h2 style="text-align:right;margin:0;font-size:22px">הצעת מחיר</h2><div>תאריך: ${d}</div></div><img class=lg style="margin:0" src="logo.jpg" onerror="this.style.display='none'"></div>
  <div style="display:flex;justify-content:space-between;margin:10px 0"><span><b>לקוח/ה:</b> ${S.quote.customer||''}</span><span><b>טלפון:</b> <bdi>${S.quote.phone||''}</bdi></span></div>
  <table><tr style="background:#1a7a45;color:#fff"><th>#</th><th>פריט</th><th>כמות</th><th>מחיר ליחידה ₪</th><th>סה"כ ₪</th></tr>${rs.map((w,i)=>`<tr><td>${i+1}</td><td>${w.name}</td><td>${w.qty}</td><td>${w.free?'—':fmt(w.price)}</td><td>${w.free?'ללא חיוב':fmt(w.qty*w.price)}</td></tr>`).join('')}</table>
- <p style="display:flex;justify-content:space-between;margin:10px 0 0"><span>הנחה ${S.rules.discount}%</span><bdi>-${fmt(t.d)} ₪</bdi></p>
+ ${S.rules.discount?`<p style="display:flex;justify-content:space-between;margin:10px 0 0"><span>הנחה ${S.rules.discount}%</span><bdi>-${fmt(t.d)} ₪</bdi></p>`:''}
  <p style="display:flex;justify-content:space-between;font-size:17px;font-weight:700;margin:4px 0"><span>סה"כ לתשלום:</span><bdi>${fmt(t.total)} ₪</bdi></p>
  <p class=c style="font-weight:700;margin:2px">המחירים כוללים מע"מ</p>
  <p class=c style="font-size:12px;color:#456;margin:6px 0">המנות באירוע מוגשות בקופסאות של 1100 מ"ל (מנת ווק אישית במסעדה: 750 מ"ל).</p>
