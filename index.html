@@ -53,8 +53,8 @@ body{margin:0;background:#f3f9fd;color:#16324a;direction:rtl}
 const KEY='quoteapp.v1';
 const CATS=['אגרולים','סלטים','חמגשיות','סושי'];
 const defaults={
- ver:4,items:[{id:1,name:"אגרולים ירקות",cat:"אגרולים",price:12,free:0,eff:""},
- {id:2,name:"אגרולים עוף",cat:"אגרולים",price:0,free:0,eff:""},
+ ver:5,items:[{id:1,name:"אגרולים ירקות",cat:"אגרולים",price:12,free:0,eff:"roll"},
+ {id:2,name:"אגרולים עוף",cat:"אגרולים",price:0,free:0,eff:"roll"},
  {id:3,name:"סלט יאם יוקו גדול",cat:"סלטים",price:140,free:0,eff:""},
  {id:4,name:"סלט וואקמה גדול",cat:"סלטים",price:140,free:0,eff:""},
  {id:5,name:"אורז מאודה",cat:"חמגשיות",price:43,free:0,eff:"sides"},
@@ -79,7 +79,21 @@ const defaults={
  quote:{customer:'',phone:'',date:'',guests:20,rows:[]},
  nid:60};
 let S=JSON.parse(localStorage.getItem(KEY)||'null')||defaults;
-if(!S.ver||S.ver<defaults.ver){S.items=defaults.items;S.nid=defaults.nid;S.ver=defaults.ver;S.rules.discount=0;S.quote.rows=S.quote.rows.map(w=>({...w,itemId:0}));}
+const dispName=it=>it.cat==='חמגשיות'?'חמגשית '+it.name+' גדולה':it.name;
+if(!S.ver||S.ver<defaults.ver){
+ if(!S.ver||S.ver<3)S.quote.rows=S.quote.rows.map(w=>({...w,itemId:0}));
+ S.items=defaults.items;S.nid=defaults.nid;if(!S.ver||S.ver<4)S.rules.discount=0;S.ver=defaults.ver;}
+function dedupe(){
+ const out=[];
+ S.quote.rows.forEach(w=>{
+  const it=S.items.find(i=>dispName(i)===w.name||i.id==w.itemId&&w.itemId);
+  if(it&&!w.itemId)w.itemId=it.id;
+  const e=out.find(x=>x.name===w.name&&!!x.free===!!w.free&&(x.itemId||0)===(w.itemId||0)||(it&&x.itemId==it.id));
+  if(e){e.qty+=w.qty;e.auto=e.auto&&w.auto?1:0}else out.push({...w});
+ });
+ S.quote.rows=out;
+}
+dedupe();autoFillOnce();
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 let view='quote',tab='הכל',menuOpen=false,editId=null,picked={};
 const fmt=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -103,13 +117,13 @@ function totals(){
 function ord(w){const k=S.items.findIndex(i=>i.id==w.itemId);return k<0?999:k}
 function sortedRows(){const rs=S.quote.rows.slice().sort((a,b)=>ord(a)-ord(b));return rs.filter(w=>!w.free).concat(rs.filter(w=>w.free))}
 function addRow(it,qty){
- const e=S.quote.rows.find(w=>w.itemId==it.id);
+ const e=S.quote.rows.find(w=>w.itemId==it.id||w.name===dispName(it));
  if(e)e.qty+=qty;else S.quote.rows.push({auto:1,itemId:it.id,name:it.cat==='חמגשיות'?'חמגשית '+it.name+' גדולה':it.name,qty,price:it.price,free:it.free});
 }
 function autoFill(){
  const c=calc();
  const rows=S.quote.rows,eff=w=>{const it=S.items.find(i=>i.id==w.itemId);return it?it.eff:''};
- [['meat',c.meat],['sides',c.sides]].forEach(([e,n])=>{
+ [['meat',c.meat],['sides',c.sides],['roll',+S.quote.guests||0]].forEach(([e,n])=>{
   const rs=rows.filter(w=>eff(w)===e&&w.auto);if(!rs.length)return;
   const fixed=rows.filter(w=>eff(w)===e&&!w.auto).reduce((a,w)=>a+w.qty,0);
   const left=Math.max(0,n-fixed),each=Math.floor(left/rs.length);let rem=left-each*rs.length;
@@ -117,9 +131,10 @@ function autoFill(){
  });
  S.quote.rows=rows.filter(w=>w.qty>0||!w.auto);
 }
+function autoFillOnce(){if(typeof autoFill==='function')autoFill()}
 function applySuggestion(){
  const c=calc();const meatIt=S.items.find(i=>i.eff==='meat'),sidesIt=S.items.find(i=>i.eff==='sides');
- [[meatIt,c.meat],[sidesIt,c.sides]].forEach(([it,n])=>{if(!it)return;const e=S.quote.rows.find(w=>w.itemId==it.id);if(e)e.qty=n;else if(n)addRow(it,n)});
+ [[meatIt,c.meat],[sidesIt,c.sides]].forEach(([it,n])=>{if(!it)return;const e=S.quote.rows.find(w=>w.itemId==it.id||w.name===dispName(it));if(e)e.qty=n;else if(n)addRow(it,n)});
  S.quote.rows=S.quote.rows.filter(w=>w.qty>0);save();render();
 }
 function chg(i,d){const w=S.quote.rows[i];w.auto=0;w.qty=Math.max(0,w.qty+d);if(!w.qty)S.quote.rows.splice(i,1);autoFill();save();render()}
@@ -192,7 +207,7 @@ function editItem(id){
  <div class=f><select id=ec>${CATS.map(c=>`<option ${c===it.cat?'selected':''}>${c}</option>`).join('')}</select><small>קטגוריה</small></div>
  <div class=f><select id=ef><option value=0 ${it.free?'':'selected'}>רגיל</option><option value=1 ${it.free?'selected':''}>ללא חיוב</option></select><small>חיוב</small></div>
  <div class=f><input id=efd type=number value="${it.feeds||''}" placeholder="רק לפלטות סושי"><small>מאכילה כמה אורחים</small></div>
- <div class=f><select id=ee>${[['','ללא'],['meat','חמגשית בשרית'],['sides','חמגשית תוספות'],['small','פלטת סושי קטנה'],['large','פלטת סושי גדולה']].map(([v,l])=>`<option value="${v}" ${v===it.eff?'selected':''}>${l}</option>`).join('')}</select><small>משפיע על חישוב כמות</small></div>
+ <div class=f><select id=ee>${[['','ללא'],['meat','חמגשית בשרית'],['sides','חמגשית תוספות'],['roll','אגרולים (לפי מספר אורחים)'],['small','פלטת סושי קטנה'],['large','פלטת סושי גדולה']].map(([v,l])=>`<option value="${v}" ${v===it.eff?'selected':''}>${l}</option>`).join('')}</select><small>משפיע על חישוב כמות</small></div>
  <button class=btn onclick="saveItem()">שמירה</button>${id?'<button class="btn btn2" onclick="delItem()">מחיקה</button>':''}</div>`;
 }
 function saveItem(){
