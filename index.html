@@ -86,8 +86,8 @@ if(!S.ver||S.ver<defaults.ver){
 function dedupe(){
  const out=[];
  S.quote.rows.forEach(w=>{
-  const it=S.items.find(i=>dispName(i)===w.name||i.id==w.itemId&&w.itemId);
-  if(it&&!w.itemId)w.itemId=it.id;
+  const it=S.items.find(i=>dispName(i)===w.name);
+  w.itemId=it?it.id:0;
   const e=out.find(x=>x.name===w.name&&!!x.free===!!w.free&&(x.itemId||0)===(w.itemId||0)||(it&&x.itemId==it.id));
   if(e){e.qty+=w.qty;e.auto=e.auto&&w.auto?1:0}else out.push({...w});
  });
