@@ -103,7 +103,7 @@ function calc(){
  const q=S.quote,r=S.rules,g=+q.guests||0;
  let nl=0,ns=0;
  q.rows.forEach(w=>{const it=S.items.find(i=>i.id==w.itemId);if(it&&it.eff==='large')nl+=w.qty;if(it&&it.eff==='small')ns+=w.qty});
- const b0=Math.ceil(g*r.perGuest),red=2*nl+ns;
+ const b0=Math.ceil(g*r.perGuest),red=nl+ns;
  const base=Math.max(0,b0-red);
  const meat=Math.ceil(base/r.meatShare),sides=base-meat;
  const line=red?`${g} אורחים, בסיס ${b0} חמגשיות (מעוגל למעלה), פחות ${red} בגלל סושי (${nl} גדולות, ${ns} קטנות) = ${base}`:`${g} אורחים · ${g}×${r.perGuest} מעוגל למעלה = ${base}`;
@@ -126,8 +126,9 @@ function autoFill(){
  const rows=S.quote.rows,eff=w=>{const it=S.items.find(i=>i.id==w.itemId);return it?it.eff:''};
  [['meat',c.meat],['sides',c.sides],['roll',+S.quote.guests||0]].forEach(([e,n])=>{
   const rs=rows.filter(w=>eff(w)===e&&w.auto);if(!rs.length)return;
+  if(n<=0)return;
   const fixed=rows.filter(w=>eff(w)===e&&!w.auto).reduce((a,w)=>a+w.qty,0);
-  const left=Math.max(0,n-fixed),each=Math.floor(left/rs.length);let rem=left-each*rs.length;
+  const left=Math.max(0,n-fixed),alloc=Math.max(left,rs.length),each=Math.floor(alloc/rs.length);let rem=alloc-each*rs.length;
   rs.forEach(w=>{w.qty=each+(rem-->0?1:0)});
  });
  S.quote.rows=rows.filter(w=>w.qty>0||!w.auto);
@@ -183,7 +184,7 @@ function render(){
   <div class=f><input type=number step=0.05 value="${r.perGuest}" onchange="S.rules.perGuest=+this.value;save()"><small>חמגשיות לאורח</small></div>
   <div class=f><input type=number value="${r.meatShare}" onchange="S.rules.meatShare=+this.value;save()"><small>אחת מכל כמה היא בשרית</small></div>
   <div class=h>הפחתות</div>
-  <div class=f><span>פלטה גדולה פחות 2, קטנה פחות 1</span><small>פלטות סושי</small></div><div class=f><span>לא מפחיתים</span><small>סלטים ואגרולים</small></div><div class=f><span>למעלה</span><small>עיגול</small></div></div><button class=btn onclick="go('quote')">שמירה</button>`;
+  <div class=f><span>כל פלטה (גדולה או קטנה) פחות מגש אחד</span><small>פלטות סושי</small></div><div class=f><span>לא מפחיתים</span><small>סלטים ואגרולים</small></div><div class=f><span>למעלה</span><small>עיגול</small></div></div><button class=btn onclick="go('quote')">שמירה</button>`;
  }
 }
 function grouped(list,fn){const arr=[];let last=null;list.forEach(i=>{if(tab==='הכל'&&i.cat!==last){arr.push(`<div class=h>${i.cat}</div>`+(picking&&i.cat==='סושי'?sushiBox():''));last=i.cat}arr.push(fn(i))});return arr}
