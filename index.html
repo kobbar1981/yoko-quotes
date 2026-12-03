@@ -147,7 +147,16 @@ function applySuggestion(){
 }
 function chg(i,d){const w=S.quote.rows[i];w.auto=0;w.qty=Math.max(0,w.qty+d);if(!w.qty)S.quote.rows.splice(i,1);autoFill();save();render()}
 function rowsHtml(){
- return sortedRows().map(w=>{const i=S.quote.rows.indexOf(w);return `<div class="row ${w.free?'free':''}"><span>${w.name}</span><div class=q><b onclick="chg(${i},1)">+</b><span>${w.qty}</span><b onclick="chg(${i},-1)">−</b></div><span class=p>${w.free?'ללא חיוב':np(w)?'<b style=color:#c0392b>דרוש מחיר</b>':'₪'+fmt(w.qty*w.price)}</span></div>`}).join('');
+ return sortedRows().map(w=>{const i=S.quote.rows.indexOf(w);
+ const pc=w.free?'ללא חיוב':np(w)?'<b style=color:#c0392b>דרוש מחיר</b>':'₪'+fmt(w.qty*w.price)+(w.qty>1?`<small style="display:block;font-weight:400;color:#6b8aa3;font-size:11px">${w.qty} × ₪${w.price}</small>`:'');
+ return `<div class="row ${w.free?'free':''}"><span>${w.name}</span><div class=q><b onclick="chg(${i},1)">+</b><span>${w.qty}</span><b onclick="chg(${i},-1)">−</b></div><span class=p ${w.free?'':'onclick="editPrice('+i+')" style="cursor:pointer;border-bottom:1px dashed #5bb7e6"'}>${pc}</span></div>`}).join('');
+}
+function editPrice(i){
+ const w=S.quote.rows[i];if(!w||w.free)return;
+ const p=prompt('מחיר ליחידה: '+w.name,w.price||'');
+ if(p===null)return;
+ w.price=Math.max(0,+p||0);save();render();
+ if(w.itemId){const it=S.items.find(x=>x.id==w.itemId);if(it&&it.price!==w.price&&confirm('לעדכן גם את המחיר ברשימת הפריטים?')){it.price=w.price;save()}}
 }
 function hdr(t,back){return `<div class=top><span>${back?`<button onclick="go('quote')">›</button>`:''}${t}</span><button onclick="toggleMenu()">⋮</button></div>
 <div class=menu id=menu style="display:${menuOpen?'block':'none'}"><div onclick="go('items')">רשימת הפריטים שלי</div><div onclick="go('rules')">חוקי חישוב כמות</div><div onclick="newQuote()">הצעה חדשה</div></div>`}
