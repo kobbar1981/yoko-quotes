@@ -145,7 +145,7 @@ function applySuggestion(){
  [[meatIt,c.meat],[sidesIt,c.sides]].forEach(([it,n])=>{if(!it)return;const e=S.quote.rows.find(w=>w.itemId==it.id||w.name===dispName(it));if(e)e.qty=n;else if(n)addRow(it,n)});
  S.quote.rows=S.quote.rows.filter(w=>w.qty>0);save();render();
 }
-function chg(i,d){const w=S.quote.rows[i];w.auto=0;w.qty=Math.max(0,w.qty+d);if(!w.qty)S.quote.rows.splice(i,1);autoFill();save();render()}
+function chg(i,d){const w=S.quote.rows[i];w.auto=0;w.qty=Math.max(0,w.qty+d);if(!w.qty)S.quote.rows.splice(i,1);save();render()}
 function rowsHtml(){
  return sortedRows().map(w=>{const i=S.quote.rows.indexOf(w);
  const pc=w.free?'ללא חיוב':np(w)?'<b style=color:#c0392b>דרוש מחיר</b>':'₪'+fmt(w.qty*w.price)+(w.qty>1?`<small style="display:block;font-weight:400;color:#6b8aa3;font-size:11px">${w.qty} × ₪${w.price}</small>`:'');
