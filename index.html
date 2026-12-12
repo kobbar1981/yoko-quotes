@@ -153,7 +153,7 @@ function archive(){
  if(save())return true;S.history=oldHistory;S.quote=oldQuote;return false;
 }
 function saveQuote(){if(!hasQuote(S.quote)){notice('יש למלא פרטי הצעה לפני השמירה');return}if(archive())notice('ההצעה נשמרה בהיסטוריה');}
-let view='quote',modal='',tab='הכל',menuOpen=false,editId=null,picked={},pickFish={},sType='',sFish='',editLine=null,editCat=null;
+let view='quote',modal='',tab='הכל',menuOpen=false,editId=null,picked={},pickFish={},sType='',sFish='',editLine=null,editCat=null,pendingAdd=null;
 const fmt=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const EFF={small:'פלטה קטנה',large:'פלטה גדולה'};
 function np(w){return !w.free&&!(w.price>0)}
@@ -337,7 +337,7 @@ function render(){
  }
  const sh=document.getElementById('sheet');
  if(sh&&modal){sh.style.display='flex';sh.onclick=e=>{if(e.target===sh)back()};
- if(modal==='pick')drawPick();else if(modal==='item')itemSheet();else if(modal==='category')categorySheet();else if(modal==='cats')catsSheet();else if(modal==='catdel')catDelSheet();else if(modal==='price'||modal==='fish')lineSheet();}
+ if(modal==='pick')drawPick();else if(modal==='item')itemSheet();else if(modal==='category')categorySheet();else if(modal==='cats')catsSheet();else if(modal==='catdel')catDelSheet();else if(modal==='remind')remindSheet();else if(modal==='price'||modal==='fish')lineSheet();}
 }
 function grouped(list,fn,inPicker=false){
  if(tab!=='הכל')return list.map(fn);const arr=[];
@@ -380,7 +380,9 @@ function applyDelCat(c,target){const old={items:copy(S.items),categories:copy(S.
  if(!save()){S.items=old.items;S.categories=old.categories;S.catLabels=old.labels;S.hiddenCats=old.hidden;tab=old.tab;notice('השמירה נכשלה');return}
  if(modal==='catdel')back();else render();}
 const SUSHI={rolls:1.5,ppr:8};
-const ALLERGY_REMINDER='תזכורת: מנות מיוחדות\nבדקו אם נדרשות מנות ללא גלוטן או התאמות לאלרגיות. יש לאשר התאמות מול המטבח.';
+function askReminder(fn){pendingAdd=fn;openModal('remind');}
+function remindSheet(){document.getElementById('sheet').innerHTML=`<div>${sheetTitle('תזכורת: מנות מיוחדות')}<div class="card reminder" style="margin:10px">בדקו אם נדרשות מנות ללא גלוטן או התאמות לאלרגיות. יש לאשר התאמות מול המטבח.</div><button class=btn onclick="confirmReminder()">אישור והוספה</button><button class="btn btn2" onclick="back()">ביטול</button></div>`;}
+function confirmReminder(){const fn=pendingAdd;pendingAdd=null;if(!fn)return;fn();back();back();}
 const STYPES=[['דגים',17,20],['חצי דגים / צמחוני',19,22],['צמחוני',18,21]];
 function sushiPlan(){
  const g=+S.quote.guests||0,t=STYPES.find(x=>x[0]===sType);
@@ -407,7 +409,7 @@ function fishSelect(v,change='',id=''){
  return `<select ${id?'id="'+id+'"':''} aria-label="סוג הדגים" ${change?'onchange="'+change+'"':''}><option value="">בחרו סוג דגים</option>${Object.entries(fishNames).map(([key,name])=>`<option value="${key}" ${key===v?'selected':''}>${name}</option>`).join('')}</select>`;
 }
 function planFish(p){return (p.a&&hasFish(p.L))||(p.b&&hasFish(p.M));}
-function addSushi(){const p=sushiPlan();if(!p||planFish(p)&&!fishNames[sFish])return;if(!confirm(ALLERGY_REMINDER))return;if(p.a)addRow(p.L,p.a,hasFish(p.L)?sFish:'');if(p.b)addRow(p.M,p.b,hasFish(p.M)?sFish:'');autoFill();save();back();}
+function addSushi(){const p=sushiPlan();if(!p||planFish(p)&&!fishNames[sFish])return;askReminder(()=>{if(p.a)addRow(p.L,p.a,hasFish(p.L)?sFish:'');if(p.b)addRow(p.M,p.b,hasFish(p.M)?sFish:'');autoFill();save();});}
 function openPick(){picked={};pickFish={};sType='';sFish='';tab='הכל';openModal('pick');}
 function drawPick(){
  const sh=document.getElementById('sheet');const old=sh.firstElementChild,st=old?old.scrollTop:0,tabScroll=sh.querySelector('.tabs')?.scrollLeft||0;
@@ -418,8 +420,7 @@ function drawPick(){
 function customRow(){const n=prompt('שם השורה')?.trim();if(!n)return;const v=prompt('כמות','1');if(v===null)return;const q=+v;if(!Number.isInteger(q)||q<=0){notice('יש להזין כמות שלמה וחיובית');return;}const p=prompt('מחיר ליחידה (ריק = ללא חיוב)','');if(p===null)return;const pr=+p;if(!Number.isFinite(pr)||pr<0){notice('יש להזין מחיר תקין');return;}S.quote.rows.push({itemId:0,custom:true,name:n,qty:q,price:pr,free:pr?0:1});save();back();}
 function pk(id){picked[id]=!picked[id];if(!picked[id]){delete picked[id];delete pickFish[id];}drawPick()}
 function addPicked(){const items=Object.keys(picked).map(id=>S.items.find(i=>i.id==id)).filter(Boolean);if(!items.length||items.some(i=>hasFish(i)&&!fishNames[pickFish[i.id]]))return;
- if(!confirm(ALLERGY_REMINDER))return;
- items.forEach(it=>addRow(it,1,hasFish(it)?pickFish[it.id]:''));autoFill();save();back();}
+ askReminder(()=>{items.forEach(it=>addRow(it,1,hasFish(it)?pickFish[it.id]:''));autoFill();save();});}
 function editItem(id){editId=id;openModal('item');}
 function itemSheet(){
  const id=editId,it=S.items.find(i=>i.id==id)||{name:'',cat:tab==='הכל'?cats()[0]:tab,price:0,free:0,eff:''};
@@ -459,11 +460,13 @@ function paperHtml(){const {rows,page}=paperParts();return page(rows,true);}
 const ZH_ITEMS={1:'蔬菜蛋卷',2:'鸡肉蛋卷',3:'Yoko招牌沙拉(大)',4:'裙带菜沙拉(大)',5:'蒸米饭',6:'炒饭',7:'甜酱土豆',8:'炒蔬菜',9:'天妇罗茄子',10:'素炒面',11:'辣素炒面',12:'甜酱鸡肉',13:'甜酱牛肉',14:'四川辣鸡',15:'四川辣牛肉',16:'酸甜鸡',17:'鱼肉寿司96件',18:'素寿司96件',19:'鱼素寿司96件',20:'鱼肉寿司64件',21:'素寿司64件',22:'鱼素寿司64件'};
 const ZH_WOK={'פאד תאי':'泰式炒河粉','צ׳אנג מאי':'清迈炒面','פרייד רייס':'肉类炒饭','בייג׳ינג':'北京炒面','פאד קאו':'泰式炒细粉','נודלס סלמון':'三文鱼炒面','הקלאסית':'经典炒面','ספייסי נאטס נודלס':'坚果辣炒面'};
 const ZH_FISH={raw:'生鱼',fried:'炸鱼',both:'生鱼和炸鱼'};
+const ZH_BY_NAME={'גיוזה עוף':'鸡肉饺子','גיוזה בטטה':'红薯饺子','חמוצים':'日式腌菜','חמוצים יפנים':'日式腌菜','סלט יאם יוקו גדול':'Yoko招牌沙拉(大)','סלט וואקמה גדול':'裙带菜沙拉(大)'};
 function zhName(w){
  const it=itemFor(w);let base='';
  if(it&&ZH_ITEMS[it.id]){base=ZH_ITEMS[it.id];if(it.cat==='חמגשיות')base+='(盒装)';}
  else if(it&&it.cat==='מנות ווק'){const n=it.name;
   for(const k in ZH_WOK){if(n===k+' (אישית)'){base=ZH_WOK[k]+'(个人份)';break}if(n==='חמגשית '+k){base=ZH_WOK[k]+'(盒装)';break}}}
+ if(!base)base=ZH_BY_NAME[w.name]||(it&&ZH_BY_NAME[it.name])||'';
  if(!base)return '';
  if(w.fish&&ZH_FISH[w.fish])base+='('+ZH_FISH[w.fish]+')';
  return base;
