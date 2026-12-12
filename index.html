@@ -110,7 +110,10 @@ S.nid=Math.max(60,+S.nid||0,...S.items.map(i=>(+i.id||0)+1));
 S.quote.discount=Math.min(100,Math.max(0,+(S.quote.discount??S.rules.discount)||0));
 S.history=Array.isArray(S.history)?S.history:[];
 S.categories=Array.isArray(S.categories)?S.categories:[];
-const cats=()=>[...new Set([...BUILTIN_CATS,...S.categories,...S.items.map(i=>i.cat).filter(Boolean)])];
+S.catLabels=S.catLabels&&typeof S.catLabels==='object'&&!Array.isArray(S.catLabels)?S.catLabels:{};
+S.hiddenCats=Array.isArray(S.hiddenCats)?S.hiddenCats:[];
+const catLabel=c=>(S.catLabels&&S.catLabels[c])||c;
+const cats=()=>[...new Set([...BUILTIN_CATS,...S.categories,...S.items.map(i=>i.cat).filter(Boolean)])].filter(c=>!S.hiddenCats.includes(c));
 const fishIds=[17,19,20,22];
 const fishNames={raw:'דגים נאים',fried:'דגים מטוגנים',both:'דגים נאים ומטוגנים'};
 const dispName=it=>it.cat==='חמגשיות'?'חמגשית '+it.name+' גדולה':it.name;
@@ -131,7 +134,7 @@ function archive(){
  if(save())return true;S.history=oldHistory;S.quote=oldQuote;return false;
 }
 function saveQuote(){if(!hasQuote(S.quote)){notice('יש למלא פרטי הצעה לפני השמירה');return}if(archive())notice('ההצעה נשמרה בהיסטוריה');}
-let view='quote',modal='',tab='הכל',menuOpen=false,editId=null,picked={},pickFish={},sType='',sFish='',editLine=null;
+let view='quote',modal='',tab='הכל',menuOpen=false,editId=null,picked={},pickFish={},sType='',sFish='',editLine=null,editCat=null;
 const fmt=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const EFF={small:'פלטה קטנה',large:'פלטה גדולה'};
 function np(w){return !w.free&&!(w.price>0)}
@@ -146,6 +149,9 @@ function calc(){
  return {base,meat,sides,total:meat+sides,line};
 }
 function cur(e){return S.quote.rows.reduce((a,w)=>{const it=itemFor(w);return a+(it&&it.eff===e?w.qty:0)},0)}
+function sushiPieces(){return S.quote.rows.reduce((a,w)=>{const it=itemFor(w);if(!it)return a;return a+(it.eff==='large'?96:it.eff==='small'?64:0)*w.qty},0)}
+function sushiRec(){const g=+S.quote.guests||0;return Math.ceil(g*SUSHI.rolls*SUSHI.ppr)}
+function sushiInQuote(){return S.quote.rows.some(w=>{const it=itemFor(w);return it&&(it.eff==='large'||it.eff==='small'||it.cat==='סושי')})}
 function totals(){return quoteTotals(S.quote);}
 function quoteTotals(q){
  const sub=q.rows.reduce((a,w)=>a+(w.free?0:w.qty*w.price),0);
@@ -213,12 +219,20 @@ window.addEventListener('popstate',e=>{const n=e.state;view=n?.quoteApp?n.view:'
  if((modal==='price'||modal==='fish')&&!S.quote.rows.includes(editLine))modal='';render();window.scrollTo(0,0);});
 function newQuote(){if(!confirm('להתחיל הצעה חדשה? ההצעה הנוכחית תישמר בהיסטוריה.'))return;if(!archive())return;const old=S.quote;S.quote=blank();if(!save()){S.quote=old;return;}if(menuOpen&&view==='quote')back();else if(menuOpen){rootQuote();}else if(view!=='quote')go('quote');else render();}
 function showHistory(){if(archive())go('history');}
+function delQuote(i){const h=S.history[i];if(!h)return;
+ const isCurrent=!!(S.quote.id&&h.id===S.quote.id);
+ if(!confirm('למחוק לצמיתות את ההצעה'+(h.customer?' של '+h.customer:'')+'?'+(isCurrent?' ההצעה הפתוחה תתאפס.':'')))return;
+ const oldH=S.history,oldQ=S.quote;
+ S.history=S.history.filter((x,j)=>j!==i);
+ if(isCurrent)S.quote=blank();
+ if(!save()){S.history=oldH;S.quote=oldQ;return}
+ render();}
 function loadQuote(i){const h=S.history[i];if(!h||!archive())return;const old=S.quote;S.quote=copy(S.history.find(x=>x.id===h.id)||h);if(!save()){S.quote=old;return;}go('quote');}
 function setQ(k,v){S.quote[k]=v;if(k==='guests')autoFill();save();if(k==='guests')render();}
 function render(){
  const A=document.getElementById('app');
  if(view==='quote'){
-  const c=calc(),t=totals();
+  const c=calc(),t=totals(),sp=sushiPieces();
   A.innerHTML=hdr(S.quote.id?'עריכת הצעת מחיר':'הצעת מחיר')+`<div class=wrap>
   <div class=f><input value="${esc(S.quote.customer)}" placeholder="שם הלקוח" oninput="setQ('customer',this.value)"><small>לקוח</small></div>
   <div class=f><input type=tel value="${esc(S.quote.phone)}" placeholder="טלפון" oninput="setQ('phone',this.value)"><small>טלפון</small></div>
@@ -226,6 +240,7 @@ function render(){
   <div class=f><input type=number inputmode=numeric value="${esc(S.quote.guests)}" onchange="setQ('guests',this.value)"><small>מספר אורחים</small></div>
   <div class=card><div class=ct><span>מומלץ: ${c.total} חמגשיות</span><span class=tag>ניתן לשינוי בשורות</span></div>
   <div class=cr><span>בשרית</span><span>מומלץ ${c.meat} · בהצעה ${cur('meat')}</span></div><div class=cr><span>תוספות</span><span>מומלץ ${c.sides} · בהצעה ${cur('sides')}</span></div>
+  ${sushiInQuote()?`<div class=cr><span>סושי</span><span>מומלץ ${sushiRec()} חת׳ · בהצעה ${sp} חת׳</span></div>`:''}
   <div class=calc>${c.line}</div></div>
   <div class=h>פריטים בהצעה</div>${rowsHtml()}
   <div class=h>שורות ללא חיוב בתחתית אוטומטית</div><div class=actions><button class=action onclick="showHistory()">היסטוריית הצעות מחיר</button></div></div>
@@ -246,10 +261,10 @@ function render(){
   prepareShare();
  } else if(view==='history'){
   const dateLabel=q=>q.date?'אירוע: '+q.date.split('-').reverse().join('.')+' · ':'';
-  A.innerHTML=hdr('היסטוריית הצעות מחיר',1)+`<div class=wrap><div class=actions><button class="action primary" onclick="newQuote()">+ הצעה חדשה</button></div><div class=h>ההצעות נשמרות במכשיר הזה</div>${S.history.length?S.history.map((h,i)=>`<button class="f history-row" onclick="loadQuote(${i})"><span><b>${esc(h.customer||'הצעה ללא שם')}</b><small>${esc(dateLabel(h))}נשמרה ${new Date(h.updated).toLocaleDateString('he-IL')}</small></span><bdi>₪${fmt(quoteTotals(h).total)}</bdi></button>`).join(''):'<div class=card>עדיין אין הצעות בהיסטוריה. אפשר לשמור הצעה ממסך הסיכום.</div>'}</div>`;
+  A.innerHTML=hdr('היסטוריית הצעות מחיר',1)+`<div class=wrap><div class=actions><button class="action primary" onclick="newQuote()">+ הצעה חדשה</button></div><div class=h>ההצעות נשמרות במכשיר הזה</div>${S.history.length?S.history.map((h,i)=>`<div style="display:grid;grid-template-columns:1fr 46px;gap:6px;align-items:stretch;margin:4px 10px"><button class="f history-row" style="width:100%;margin:0" onclick="loadQuote(${i})"><span><b>${esc(h.customer||'הצעה ללא שם')}</b><small>${esc(dateLabel(h))}נשמרה ${new Date(h.updated).toLocaleDateString('he-IL')}</small></span><bdi>₪${fmt(quoteTotals(h).total)}</bdi></button><button class=action aria-label="מחיקת הצעה" style="min-height:56px" onclick="delQuote(${i})">מחק</button></div>`).join(''):'<div class=card>עדיין אין הצעות בהיסטוריה. אפשר לשמור הצעה ממסך הסיכום.</div>'}</div>`;
  } else if(view==='items'){
   const list=S.items.filter(i=>tab==='הכל'||i.cat===tab);
-  A.innerHTML=hdr('רשימת הפריטים שלי',1)+`<div class=wrap><div class=actions><button class=action onclick="openModal('category')">+ הוספת קטגוריה</button></div>`+tabsHtml()+grouped(list,i=>`<div class=row style="grid-template-columns:1fr 80px 30px" onclick="editItem(${+i.id})"><span>${esc(i.name)}</span><span class=p>${i.free?'ללא חיוב':(i.price?'₪'+fmt(i.price):'<b style=color:#c0392b>דרוש מחיר</b>')}</span><span style="color:#1d6fa5">✎</span></div>`).join('')+`</div><button class=fab aria-label="פריט חדש" onclick="editItem(0)">+</button><button class=btn onclick="back()">חזרה</button><div class=sheet id=sheet></div>`;
+  A.innerHTML=hdr('רשימת הפריטים שלי',1)+`<div class=wrap><div class=actions><button class=action onclick="editCat=null;openModal('category')">+ הוספת קטגוריה</button><button class=action onclick="editCat=null;openModal('cats')">ניהול קטגוריות</button></div>`+tabsHtml()+grouped(list,i=>`<div class=row style="grid-template-columns:1fr 80px 30px" onclick="editItem(${+i.id})"><span>${esc(i.name)}</span><span class=p>${i.free?'ללא חיוב':(i.price?'₪'+fmt(i.price):'<b style=color:#c0392b>דרוש מחיר</b>')}</span><span style="color:#1d6fa5">✎</span></div>`).join('')+`</div><button class=fab aria-label="פריט חדש" onclick="editItem(0)">+</button><button class=btn onclick="back()">חזרה</button><div class=sheet id=sheet></div>`;
  } else if(view==='rules'){
   const r=S.rules;
   A.innerHTML=hdr('חוקי חישוב כמות',1)+`<div class=wrap>
@@ -260,16 +275,50 @@ function render(){
  }
  const sh=document.getElementById('sheet');
  if(sh&&modal){sh.style.display='flex';sh.onclick=e=>{if(e.target===sh)back()};
- if(modal==='pick')drawPick();else if(modal==='item')itemSheet();else if(modal==='category')categorySheet();else if(modal==='price'||modal==='fish')lineSheet();}
+ if(modal==='pick')drawPick();else if(modal==='item')itemSheet();else if(modal==='category')categorySheet();else if(modal==='cats')catsSheet();else if(modal==='catdel')catDelSheet();else if(modal==='price'||modal==='fish')lineSheet();}
 }
 function grouped(list,fn,inPicker=false){
  if(tab!=='הכל')return list.map(fn);const arr=[];
- cats().forEach(c=>{const group=list.filter(i=>i.cat===c);if(!group.length)return;arr.push(`<div class=h>${esc(c)}</div>`+(inPicker&&c==='סושי'?sushiBox():''),...group.map(fn));});return arr;
+ cats().forEach(c=>{const group=list.filter(i=>i.cat===c);if(!group.length)return;arr.push(`<div class=h>${esc(catLabel(c))}</div>`+(inPicker&&c==='סושי'?sushiBox():''),...group.map(fn));});return arr;
 }
-function tabsHtml(inPicker=false){return `<div class=tabs>`+['הכל',...cats()].map((c,i)=>`<button class="${c===tab?'on':''}" onclick="tab=${i?'cats()['+(i-1)+']':"'הכל'"};${inPicker?'drawPick()':'render()'}">${esc(c)}</button>`).join('')+`</div>`}
-function categorySheet(){document.getElementById('sheet').innerHTML=`<div>${sheetTitle('קטגוריה חדשה')}<form onsubmit="saveCategory(event)"><label class=f><input id=category-name maxlength=60 required placeholder="שם הקטגוריה"></label><button class=btn>הוסף קטגוריה</button></form></div>`;}
-function saveCategory(e){e.preventDefault();const c=document.getElementById('category-name').value.trim();if(!c)return;if(c==='הכל'||cats().includes(c)){notice('קטגוריה בשם הזה כבר קיימת');return;}S.categories.push(c);if(!save()){S.categories.pop();return;}tab=c;back();}
+function tabsHtml(inPicker=false){return `<div class=tabs>`+['הכל',...cats()].map((c,i)=>`<button class="${c===tab?'on':''}" onclick="tab=${i?'cats()['+(i-1)+']':"'הכל'"};${inPicker?'drawPick()':'render()'}">${esc(c==='הכל'?'הכל':catLabel(c))}</button>`).join('')+`</div>`}
+function categorySheet(){const old=editCat;document.getElementById('sheet').innerHTML=`<div>${sheetTitle(old?'שינוי שם קטגוריה':'קטגוריה חדשה')}<form onsubmit="saveCategory(event)"><label class=f><input id=category-name maxlength=60 required placeholder="שם הקטגוריה" value="${old?esc(catLabel(old)):''}"></label><button class=btn>${old?'שמירת השם':'הוסף קטגוריה'}</button></form></div>`;}
+function saveCategory(e){e.preventDefault();const c=document.getElementById('category-name').value.trim();if(!c)return;
+ if(editCat){const old=editCat;
+  if(c===catLabel(old)){back();return}
+  if(c==='הכל'||cats().some(x=>x!==old&&catLabel(x)===c)||S.hiddenCats.some(x=>x!==old&&catLabel(x)===c)){notice('קטגוריה בשם הזה כבר קיימת');return}
+  const oldLabels=copy(S.catLabels);
+  if(c===old)delete S.catLabels[old];else S.catLabels[old]=c;
+  if(!save()){S.catLabels=oldLabels;return}
+  back();return}
+ if(c==='הכל'||cats().includes(c)){notice('קטגוריה בשם הזה כבר קיימת');return;}
+ if(S.hiddenCats.includes(c)){S.hiddenCats=S.hiddenCats.filter(x=>x!==c);if(!save())return;tab=c;back();return;}
+ S.categories.push(c);if(!save()){S.categories.pop();return;}tab=c;back();}
+function catsSheet(){document.getElementById('sheet').innerHTML=`<div>${sheetTitle('ניהול קטגוריות')}<div class=h>שינוי שם או מחיקה של קטגוריה לא משנים הצעות שמורות</div>`+cats().map((c,i)=>{const n=S.items.filter(it=>it.cat===c).length;return `<div class=f><span>${esc(catLabel(c))} <small style="color:#6b8aa3">${n?n+' פריטים':'ריקה'}</small></span><span style="white-space:nowrap;display:flex;gap:6px"><button class=action style="min-height:36px" onclick="renameCat(cats()[${i}])">שינוי שם</button><button class=action style="min-height:36px" onclick="delCat(cats()[${i}])">מחיקה</button></span></div>`}).join('')+`</div>`;}
+function renameCat(c){if(!c)return;editCat=c;openModal('category');}
+function delCat(c){if(!c)return;editCat=c;const n=S.items.filter(i=>i.cat===c).length;
+ if(n)openModal('catdel');
+ else if(confirm('למחוק את הקטגוריה "'+catLabel(c)+'"?'))applyDelCat(c,'');}
+function catDelSheet(){const c=editCat,n=S.items.filter(i=>i.cat===c).length;
+ const opts=cats().filter(x=>x!==c).map(x=>`<option value="${esc(x)}">${esc(catLabel(x))}</option>`).join('')+`<option value="__new">קטגוריה חדשה…</option>`;
+ document.getElementById('sheet').innerHTML=`<div>${sheetTitle('מחיקת קטגוריה')}<div class=card>בקטגוריה "${esc(catLabel(c))}" יש ${n} פריטים. המנות לא יימחקו — בחרו לאן להעביר אותן.</div><label class=f><select id=cat-target>${opts}</select><small>העברה אל</small></label><label class=f id=cat-new-wrap style="display:none"><input id=cat-new maxlength=60 placeholder="שם הקטגוריה החדשה"><small>שם חדש</small></label><button class=btn onclick="confirmDelCat()">העברה ומחיקה</button><button class="btn btn2" onclick="back()">ביטול</button></div>`;
+ document.getElementById('cat-target').onchange=e=>{document.getElementById('cat-new-wrap').style.display=e.target.value==='__new'?'flex':'none'};}
+function confirmDelCat(){const c=editCat;if(!c)return;let t=document.getElementById('cat-target').value;
+ if(t==='__new'){t=(document.getElementById('cat-new').value||'').trim();if(!t||t==='הכל'||cats().includes(t)){notice('יש להזין שם קטגוריה חדש שלא קיים');return}}
+ if(!t||t===c)return;
+ applyDelCat(c,t);}
+function applyDelCat(c,target){const old={items:copy(S.items),categories:copy(S.categories),labels:copy(S.catLabels),hidden:copy(S.hiddenCats),tab};
+ if(target){S.items.forEach(i=>{if(i.cat===c)i.cat=target});
+  if(!BUILTIN_CATS.includes(target)&&!S.categories.includes(target))S.categories.push(target);
+  S.hiddenCats=S.hiddenCats.filter(x=>x!==target);}
+ S.categories=S.categories.filter(x=>x!==c);
+ delete S.catLabels[c];
+ if(BUILTIN_CATS.includes(c)&&!S.hiddenCats.includes(c))S.hiddenCats.push(c);
+ if(tab===c)tab='הכל';
+ if(!save()){S.items=old.items;S.categories=old.categories;S.catLabels=old.labels;S.hiddenCats=old.hidden;tab=old.tab;notice('השמירה נכשלה');return}
+ if(modal==='catdel')back();else render();}
 const SUSHI={rolls:1.5,ppr:8};
+const ALLERGY_REMINDER='תזכורת: מנות מיוחדות\nבדקו אם נדרשות מנות ללא גלוטן או התאמות לאלרגיות. יש לאשר התאמות מול המטבח.';
 const STYPES=[['דגים',17,20],['חצי דגים / צמחוני',19,22],['צמחוני',18,21]];
 function sushiPlan(){
  const g=+S.quote.guests||0,t=STYPES.find(x=>x[0]===sType);
@@ -296,7 +345,7 @@ function fishSelect(v,change='',id=''){
  return `<select ${id?'id="'+id+'"':''} aria-label="סוג הדגים" ${change?'onchange="'+change+'"':''}><option value="">בחרו סוג דגים</option>${Object.entries(fishNames).map(([key,name])=>`<option value="${key}" ${key===v?'selected':''}>${name}</option>`).join('')}</select>`;
 }
 function planFish(p){return (p.a&&hasFish(p.L))||(p.b&&hasFish(p.M));}
-function addSushi(){const p=sushiPlan();if(!p||planFish(p)&&!fishNames[sFish])return;if(p.a)addRow(p.L,p.a,hasFish(p.L)?sFish:'');if(p.b)addRow(p.M,p.b,hasFish(p.M)?sFish:'');autoFill();save();back();}
+function addSushi(){const p=sushiPlan();if(!p||planFish(p)&&!fishNames[sFish])return;if(!confirm(ALLERGY_REMINDER))return;if(p.a)addRow(p.L,p.a,hasFish(p.L)?sFish:'');if(p.b)addRow(p.M,p.b,hasFish(p.M)?sFish:'');autoFill();save();back();}
 function openPick(){picked={};pickFish={};sType='';sFish='';tab='הכל';openModal('pick');}
 function drawPick(){
  const sh=document.getElementById('sheet');const old=sh.firstElementChild,st=old?old.scrollTop:0,tabScroll=sh.querySelector('.tabs')?.scrollLeft||0;
@@ -307,6 +356,7 @@ function drawPick(){
 function customRow(){const n=prompt('שם השורה')?.trim();if(!n)return;const v=prompt('כמות','1');if(v===null)return;const q=+v;if(!Number.isInteger(q)||q<=0){notice('יש להזין כמות שלמה וחיובית');return;}const p=prompt('מחיר ליחידה (ריק = ללא חיוב)','');if(p===null)return;const pr=+p;if(!Number.isFinite(pr)||pr<0){notice('יש להזין מחיר תקין');return;}S.quote.rows.push({itemId:0,custom:true,name:n,qty:q,price:pr,free:pr?0:1});save();back();}
 function pk(id){picked[id]=!picked[id];if(!picked[id]){delete picked[id];delete pickFish[id];}drawPick()}
 function addPicked(){const items=Object.keys(picked).map(id=>S.items.find(i=>i.id==id)).filter(Boolean);if(!items.length||items.some(i=>hasFish(i)&&!fishNames[pickFish[i.id]]))return;
+ if(!confirm(ALLERGY_REMINDER))return;
  items.forEach(it=>addRow(it,1,hasFish(it)?pickFish[it.id]:''));autoFill();save();back();}
 function editItem(id){editId=id;openModal('item');}
 function itemSheet(){
@@ -315,7 +365,7 @@ function itemSheet(){
  sh.innerHTML=`<div>${sheetTitle(id?'עריכת פריט':'פריט חדש')}
  <label class=f><input id=en value="${esc(it.name)}"><small>שם</small></label>
  <label class=f><input id=ep type=number min=0 step=0.01 value="${it.price}"><small>מחיר (כולל מע"מ)</small></label>
- <label class=f><select id=ec>${cats().map(c=>`<option ${c===it.cat?'selected':''}>${esc(c)}</option>`).join('')}</select><small>קטגוריה</small></label>
+ <label class=f><select id=ec>${cats().map(c=>`<option value="${esc(c)}" ${c===it.cat?'selected':''}>${esc(catLabel(c))}</option>`).join('')}</select><small>קטגוריה</small></label>
  <label class=f><select id=ef><option value=0 ${it.free?'':'selected'}>רגיל</option><option value=1 ${it.free?'selected':''}>ללא חיוב</option></select><small>חיוב</small></label>
  <label class=f><input id=efd type=number value="${it.feeds||''}" placeholder="רק לפלטות סושי"><small>מאכילה כמה אורחים</small></label>
  <label class=f><select id=ee>${[['','ללא'],['meat','חמגשית בשרית'],['sides','חמגשית תוספות'],['roll','אגרולים (לפי מספר אורחים)'],['small','פלטת סושי קטנה'],['large','פלטת סושי גדולה']].map(([v,l])=>`<option value="${v}" ${v===it.eff?'selected':''}>${l}</option>`).join('')}</select><small>משפיע על חישוב כמות</small></label>
