@@ -62,6 +62,10 @@ body{margin:0;background:#f3f9fd;color:#16324a;direction:rtl}
 .fish-choice{margin:4px 10px 8px}.fish-choice select{min-height:38px}.warn{color:#932c20;font-size:13px;margin:8px 12px}
 #status{display:none;position:fixed;bottom:120px;left:12px;right:12px;padding:12px;background:#16324a;color:white;border-radius:10px;z-index:30;text-align:center}
 .pdf-stage{position:fixed;top:0;left:-20000px;width:680px;pointer-events:none}.pdf-stage .paper{width:680px;margin:0;box-shadow:none}.paper tr{break-inside:avoid}.paper td,.paper .who{overflow-wrap:anywhere}.paper th:first-child{width:30px}.paper th:nth-last-child(-n+3){white-space:nowrap}
+.zh{font-family:"Noto Sans CJK SC","Noto Sans SC",sans-serif;font-size:12px;color:#345}
+.kitchen h2 .zh{display:block;font-size:14px;font-weight:400}
+.kitchen .kq{font-weight:800;font-size:16px;text-align:center}
+.ktime{font-size:17px;font-weight:700}
 @media print{.paper thead{display:table-header-group}}
 </style></head><body>
 <div id="app"></div>
@@ -100,7 +104,7 @@ const defaults={
  nid:60};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const copy=v=>JSON.parse(JSON.stringify(v));
-const blank=()=>({customer:'',phone:'',date:'',guests:20,rows:[],discount:0});
+const blank=()=>({customer:'',phone:'',date:'',time:'',readyTime:'',guests:20,rows:[],discount:0});
 const hasQuote=q=>!!(q.customer?.trim()||q.phone?.trim()||q.date||q.rows.length||+q.guests!==20||q.discount);
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
@@ -291,6 +295,7 @@ function render(){
   <div class=f><input value="${esc(S.quote.customer)}" placeholder="שם הלקוח" oninput="setQ('customer',this.value)"><small>לקוח</small></div>
   <div class=f><input type=tel value="${esc(S.quote.phone)}" placeholder="טלפון" oninput="setQ('phone',this.value)"><small>טלפון</small></div>
   <div class=f><input type=date value="${esc(S.quote.date)}" onchange="setQ('date',this.value)"><small>תאריך אירוע</small></div>
+  <div class=f><input type=time value="${esc(S.quote.time||'')}" onchange="setQ('time',this.value)"><small>שעת האירוע</small></div>
   <div class=f><input type=number inputmode=numeric value="${esc(S.quote.guests)}" onchange="setQ('guests',this.value)"><small>מספר אורחים</small></div>
   <div class=card><div class=ct><span>מומלץ: ${c.total} חמגשיות</span><span class=tag>ניתן לשינוי בשורות</span></div>
   <div class=cr><span>בשרית</span><span>מומלץ ${c.meat} · בהצעה ${cur('meat')}</span></div><div class=cr><span>תוספות</span><span>מומלץ ${c.sides} · בהצעה ${cur('sides')}</span></div>
@@ -309,10 +314,13 @@ function render(){
   <label class=f><input type=number min=0 max=100 value="${S.quote.discount}" onchange="setQ('discount',Math.min(100,Math.max(0,+this.value||0)));render()"><small>אחוז הנחה</small></label>
   <div class=f><span>${S.rules.vat}%</span><small>מע"מ (כלול)</small></div>
   <div class=actions><button class="action primary" onclick="makePDF()">תצוגה ושיתוף PDF</button>
+  <button class=action onclick="go('kitchen')">דף הכנה למטבח</button>
   <button class=action onclick="saveQuote()">שמירה בהיסטוריה</button><button class=action onclick="shareWA()">שיתוף כטקסט</button></div></div>`;
  } else if(view==='pdf'){
   A.innerHTML=hdr('תצוגת PDF',1)+`<div class=wrap>${paperHtml()}</div><button class="btn btn2" onclick="window.print()">הדפסה / שמירה ידנית</button><button class=btn id=share-pdf onclick="sharePDF()" disabled>מכין קובץ PDF…</button>`;
   prepareShare();
+ } else if(view==='kitchen'){
+  A.innerHTML=hdr('דף הכנה למטבח',1)+`<div class=wrap><label class=f><input type=time value="${esc(S.quote.readyTime||'')}" onchange="setQ('readyTime',this.value);render()"><small>להיות מוכן ב־</small></label>${kitchenHtml()}</div><button class=btn onclick="window.print()">הדפסה</button>`;
  } else if(view==='history'){
   const dateLabel=q=>q.date?'אירוע: '+q.date.split('-').reverse().join('.')+' · ':'';
   A.innerHTML=hdr('היסטוריית הצעות מחיר',1)+`<div class=wrap><div class=actions><button class="action primary" onclick="newQuote()">+ הצעה חדשה</button></div><div class=h>ההצעות נשמרות במכשיר הזה</div>${S.history.length?S.history.map((h,i)=>`<div style="display:grid;grid-template-columns:1fr 46px;gap:6px;align-items:stretch;margin:4px 10px"><button class="f history-row" style="width:100%;margin:0" onclick="loadQuote(${i})"><span><b>${esc(h.customer||'הצעה ללא שם')}</b><small>${esc(dateLabel(h))}נשמרה ${new Date(h.updated).toLocaleDateString('he-IL')}</small></span><bdi>₪${fmt(quoteTotals(h).total)}</bdi></button><button class=action aria-label="מחיקת הצעה" style="min-height:56px" onclick="delQuote(${i})">מחק</button></div>`).join(''):'<div class=card>עדיין אין הצעות בהיסטוריה. אפשר לשמור הצעה ממסך הסיכום.</div>'}</div>`;
@@ -448,6 +456,25 @@ function paperParts(){
  return {rows,page};
 }
 function paperHtml(){const {rows,page}=paperParts();return page(rows,true);}
+const ZH_ITEMS={1:'蔬菜蛋卷',2:'鸡肉蛋卷',3:'Yoko招牌沙拉(大)',4:'裙带菜沙拉(大)',5:'蒸米饭',6:'炒饭',7:'甜酱土豆',8:'炒蔬菜',9:'天妇罗茄子',10:'素炒面',11:'辣素炒面',12:'甜酱鸡肉',13:'甜酱牛肉',14:'四川辣鸡',15:'四川辣牛肉',16:'酸甜鸡',17:'鱼肉寿司96件',18:'素寿司96件',19:'鱼素寿司96件',20:'鱼肉寿司64件',21:'素寿司64件',22:'鱼素寿司64件'};
+const ZH_WOK={'פאד תאי':'泰式炒河粉','צ׳אנג מאי':'清迈炒面','פרייד רייס':'肉类炒饭','בייג׳ינג':'北京炒面','פאד קאו':'泰式炒细粉','נודלס סלמון':'三文鱼炒面','הקלאסית':'经典炒面','ספייסי נאטס נודלס':'坚果辣炒面'};
+const ZH_FISH={raw:'生鱼',fried:'炸鱼',both:'生鱼和炸鱼'};
+function zhName(w){
+ const it=itemFor(w);let base='';
+ if(it&&ZH_ITEMS[it.id]){base=ZH_ITEMS[it.id];if(it.cat==='חמגשיות')base+='(盒装)';}
+ else if(it&&it.cat==='מנות ווק'){const n=it.name;
+  for(const k in ZH_WOK){if(n===k+' (אישית)'){base=ZH_WOK[k]+'(个人份)';break}if(n==='חמגשית '+k){base=ZH_WOK[k]+'(盒装)';break}}}
+ if(!base)return '';
+ if(w.fish&&ZH_FISH[w.fish])base+='('+ZH_FISH[w.fish]+')';
+ return base;
+}
+function kitchenHtml(){
+ const rs=sortedRows(),t=S.quote.readyTime||'';
+ const rows=rs.map((w,i)=>{const zh=zhName(w);return `<tr><td>${i+1}</td><td>${esc(w.name)}${zh?`<div class=zh>${zh}</div>`:''}</td><td class=kq>${w.qty}</td></tr>`}).join('');
+ return `<div class="paper kitchen"><h2>דף הכנה למטבח <span class=zh>厨房备餐单</span></h2>
+ ${t?`<p class="c ktime">להיות מוכן ב־${esc(t)} <span class=zh>· 备好时间 ${esc(t)}</span></p>`:'<p class="c ktime">לא הוזנה שעת מוכנות <span class=zh>· 未填写时间</span></p>'}
+ <table><thead><tr><th>#</th><th>מנה <span class=zh>菜品</span></th><th>כמות <span class=zh>数量</span></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
 let pdfFile=null,pdfEpoch=0;
 function makePDF(){if(!archive())return;go('pdf');}
 async function prepareShare(){
@@ -494,7 +521,7 @@ function shareWA(){
  const txt='*הצעת מחיר'+(S.quote.customer?' ל'+S.quote.customer:'')+'*\n'+rs.map((w,i)=>(i+1)+'. '+rowName(w)+' x'+w.qty+(w.free?' (ללא חיוב)':np(w)?' - דרוש מחיר':' - ₪'+fmt(w.qty*w.price))).join('\n')+'\nהנחה '+S.quote.discount+'%: -₪'+fmt(t.d)+'\n*סה"כ ₪'+fmt(t.total)+' כולל מע"מ*';
  if(navigator.share)navigator.share({text:txt}).catch(()=>{});else window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener');
 }
-window.addEventListener('beforeprint',()=>{document.getElementById('paper').innerHTML=paperHtml()});
+window.addEventListener('beforeprint',()=>{document.getElementById('paper').innerHTML=view==='kitchen'?kitchenHtml():paperHtml()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 history.replaceState(navState(),'');
 render();
