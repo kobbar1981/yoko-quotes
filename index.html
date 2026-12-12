@@ -78,7 +78,7 @@ body{margin:0;background:#f3f9fd;color:#16324a;direction:rtl}
 <script src="vendor/jspdf.umd.min.js" defer></script>
 <script>
 const KEY='quoteapp.v1';
-const APP_VER='2026.12.12.8';
+const APP_VER='2026.12.12.9';
 const BUILTIN_CATS=['אגרולים','סלטים','חמגשיות','סושי'];
 const defaults={
  ver:5,items:[{id:1,name:"אגרולים ירקות",cat:"אגרולים",price:12,free:0,eff:"roll"},
@@ -87,9 +87,9 @@ const defaults={
  {id:4,name:"סלט וואקמה גדול",cat:"סלטים",price:140,free:0,eff:""},
  {id:5,name:"אורז מאודה",cat:"חמגשיות",price:53,free:0,eff:"sides"},
  {id:6,name:"אורז מוקפץ",cat:"חמגשיות",price:53,free:0,eff:"sides"},
- {id:7,name:"תפוח אדמה ברוטב מתקתק",cat:"חמגשיות",price:0,free:0,eff:"sides"},
+ {id:7,name:"תפוח אדמה ברוטב מתקתק",cat:"חמגשיות",price:53,free:0,eff:"sides"},
  {id:8,name:"ירקות מוקפצים",cat:"חמגשיות",price:53,free:0,eff:"sides"},
- {id:9,name:"חצילים בטמפורה",cat:"חמגשיות",price:0,free:0,eff:"sides"},
+ {id:9,name:"חצילים בטמפורה",cat:"חמגשיות",price:45,free:0,eff:"sides"},
  {id:10,name:"נודלס עם ירקות צמחוני",cat:"חמגשיות",price:66,free:0,eff:"sides"},
  {id:11,name:"נודלס עם ירקות צמחוני חריף",cat:"חמגשיות",price:66,free:0,eff:"sides"},
  {id:12,name:"עוף עם ירקות ברוטב מתקתק",cat:"חמגשיות",price:83,free:0,eff:"meat"},
@@ -160,9 +160,10 @@ function orderFix(){
 }
 orderFix();
 function priceFix(){
- if(S.priceFixV1)return;
+ if(S.priceFixV2)return;
  const price=n=>{
-  if(/אורז מאודה|אורז מוקפץ|ירקות מוקפצים/.test(n))return 53;
+  if(/אורז מאודה|אורז מוקפץ|ירקות מוקפצים|תפוח אדמה|תפו״א/.test(n))return 53;
+  if(/חצילים/.test(n))return 45;
   if(/נודלס/.test(n))return 66;
   if(/עוף חמוץ מתוק/.test(n))return 83;
   if(/טופו/.test(n))return 74;
@@ -172,7 +173,7 @@ function priceFix(){
   if(/בקר/.test(n)&&/ירקות/.test(n))return 86;
   return null};
  S.items.forEach(it=>{if(it.cat!=='חמגשיות')return;const p=price(it.name);if(p!==null)it.price=p});
- S.priceFixV1=1;save();
+ S.priceFixV2=1;save();
 }
 priceFix();
 const fishIds=[17,19,20,22];

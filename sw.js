@@ -1,4 +1,4 @@
-const C='yoko-quotes-v7', F=['./','index.html','logo.jpg','manifest.json','icon-192.png','icon-512.png','icon-maskable-512.png','vendor/html2canvas.min.js','vendor/jspdf.umd.min.js'];
+const C='yoko-quotes-v8', F=['./','index.html','logo.jpg','manifest.json','icon-192.png','icon-512.png','icon-maskable-512.png','vendor/html2canvas.min.js','vendor/jspdf.umd.min.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k==='quotes-v3'||(k.startsWith('yoko-quotes-')&&k!==C)).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
