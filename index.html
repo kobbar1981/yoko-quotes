@@ -63,6 +63,8 @@ body{margin:0;background:#f3f9fd;color:#16324a;direction:rtl}
 #status{display:none;position:fixed;bottom:120px;left:12px;right:12px;padding:12px;background:#16324a;color:white;border-radius:10px;z-index:30;text-align:center}
 .pdf-stage{position:fixed;top:0;left:-20000px;width:680px;pointer-events:none}.pdf-stage .paper{width:680px;margin:0;box-shadow:none}.paper tr{break-inside:avoid}.paper td,.paper .who{overflow-wrap:anywhere}.paper th:first-child{width:30px}.paper th:nth-last-child(-n+3){white-space:nowrap}
 .zh{font-family:"Noto Sans CJK SC","Noto Sans SC",sans-serif;font-size:12px;color:#345}
+.equip{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;padding:4px 2px}
+.ver{text-align:center;font-size:11px;color:#7a93a8;padding:8px;background:#fff}
 .kitchen h2 .zh{display:block;font-size:14px;font-weight:400}
 .kitchen .kq{font-weight:800;font-size:16px;text-align:center}
 .ktime{font-size:17px;font-weight:700}
@@ -75,6 +77,7 @@ body{margin:0;background:#f3f9fd;color:#16324a;direction:rtl}
 <script src="vendor/jspdf.umd.min.js" defer></script>
 <script>
 const KEY='quoteapp.v1';
+const APP_VER='2026.12.12.6';
 const BUILTIN_CATS=['אגרולים','סלטים','חמגשיות','סושי'];
 const defaults={
  ver:5,items:[{id:1,name:"אגרולים ירקות",cat:"אגרולים",price:12,free:0,eff:"roll"},
@@ -104,19 +107,22 @@ const defaults={
  nid:60};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const copy=v=>JSON.parse(JSON.stringify(v));
-const blank=()=>({customer:'',phone:'',date:'',time:'',readyTime:'',guests:20,rows:[],discount:0});
+const blank=()=>({customer:'',phone:'',date:'',time:'',readyTime:'',guests:20,rows:[],discount:0,kitchenSig:''});
 const hasQuote=q=>!!(q.customer?.trim()||q.phone?.trim()||q.date||q.rows.length||+q.guests!==20||q.discount);
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
 S=S||copy(defaults);
-S.quote=S.quote||blank();S.items=Array.isArray(S.items)?S.items:copy(defaults.items);S.rules={...defaults.rules,...S.rules};
-S.nid=Math.max(60,+S.nid||0,...S.items.map(i=>(+i.id||0)+1));
-S.quote.discount=Math.min(100,Math.max(0,+(S.quote.discount??S.rules.discount)||0));
-S.history=Array.isArray(S.history)?S.history:[];
-S.categories=Array.isArray(S.categories)?S.categories:[];
-S.catLabels=S.catLabels&&typeof S.catLabels==='object'&&!Array.isArray(S.catLabels)?S.catLabels:{};
-S.hiddenCats=Array.isArray(S.hiddenCats)?S.hiddenCats:[];
-S.lastBackup=+S.lastBackup||0;
+function normalizeState(){
+ S.quote=S.quote||blank();S.items=Array.isArray(S.items)?S.items:copy(defaults.items);S.rules={...defaults.rules,...S.rules};
+ S.nid=Math.max(60,+S.nid||0,...S.items.map(i=>(+i.id||0)+1));
+ S.quote.discount=Math.min(100,Math.max(0,+(S.quote.discount??S.rules.discount)||0));
+ S.history=Array.isArray(S.history)?S.history:[];
+ S.categories=Array.isArray(S.categories)?S.categories:[];
+ S.catLabels=S.catLabels&&typeof S.catLabels==='object'&&!Array.isArray(S.catLabels)?S.catLabels:{};
+ S.hiddenCats=Array.isArray(S.hiddenCats)?S.hiddenCats:[];
+ S.lastBackup=+S.lastBackup||0;
+}
+normalizeState();
 const catLabel=c=>(S.catLabels&&S.catLabels[c])||c;
 const cats=()=>[...new Set([...BUILTIN_CATS,...S.categories,...S.items.map(i=>i.cat).filter(Boolean)])].filter(c=>!S.hiddenCats.includes(c));
 const WOK_SEED=[['פאד תאי',64],['צ׳אנג מאי',67],['פרייד רייס',64],['בייג׳ינג',67],['פאד קאו',64],['נודלס סלמון',69],['הקלאסית',64],['ספייסי נאטס נודלס',66]];
@@ -246,7 +252,7 @@ function saveLineFish(){const v=document.getElementById('line-fish').value;if(!f
 function backButton(){return '<button class=back type=button aria-label="חזרה" onclick="back()">›</button>'}
 function sheetTitle(t){return `<div class=top style="position:static"><span>${backButton()}${t}</span></div>`}
 function hdr(t,hasBack){return `<div class=top><span>${hasBack?backButton():''}${t}</span><button type=button aria-label="תפריט" aria-expanded="${menuOpen}" onclick="toggleMenu()">⋮</button>
-<div class=menu id=menu style="display:${menuOpen?'block':'none'}"><button onclick="showHistory()">היסטוריית הצעות מחיר</button><button onclick="go('items')">רשימת הפריטים שלי</button><button onclick="go('rules')">חוקי חישוב כמות</button><button onclick="toggleMenu();exportBackup()">גיבוי לקובץ</button><button onclick="toggleMenu();importBackup()">שחזור מקובץ</button><button onclick="newQuote()">הצעה חדשה</button></div></div>`}
+<div class=menu id=menu style="display:${menuOpen?'block':'none'}"><button onclick="showHistory()">היסטוריית הצעות מחיר</button><button onclick="go('items')">רשימת הפריטים שלי</button><button onclick="go('rules')">חוקי חישוב כמות</button><button onclick="toggleMenu();exportBackup()">גיבוי לקובץ</button><button onclick="toggleMenu();importBackup()">שחזור מקובץ</button><button onclick="newQuote()">הצעה חדשה</button><div class=ver>גרסה ${APP_VER}</div></div></div>`}
 function navState(){return {quoteApp:true,view,modal,menuOpen};}
 function toggleMenu(){if(menuOpen){back();return;}menuOpen=true;history.pushState(navState(),'');render();}
 function go(v){if(v===view){if(menuOpen)back();return;}const replace=menuOpen;view=v;modal='';menuOpen=false;history[replace?'replaceState':'pushState'](navState(),'');render();window.scrollTo(0,0);}
@@ -349,7 +355,7 @@ function render(){
   A.innerHTML=hdr('תצוגת PDF',1)+`<div class=wrap>${paperHtml()}</div><button class="btn btn2" onclick="window.print()">הדפסה / שמירה ידנית</button><button class=btn id=share-pdf onclick="sharePDF()" disabled>מכין קובץ PDF…</button><div class=sheet id=sheet></div>`;
   prepareShare();
  } else if(view==='kitchen'){
-  A.innerHTML=hdr('דף הכנה למטבח',1)+`<div class=wrap><label class=f><input type=time value="${esc(S.quote.readyTime||'')}" onchange="setQ('readyTime',this.value);render()"><small>להיות מוכן ב־</small></label>${kitchenHtml()}</div><button class=btn onclick="window.print()">הדפסה</button><div class=sheet id=sheet></div>`;
+  A.innerHTML=hdr('דף הכנה למטבח',1)+`<div class=wrap><label class=f><input type=time value="${esc(S.quote.readyTime||'')}" onchange="setQ('readyTime',this.value);render()"><small>להיות מוכן ב־</small></label>${kitchenHtml()}</div><button class=btn onclick="printKitchen()">הדפסה</button><div class=sheet id=sheet></div>`;
  } else if(view==='history'){
   const dateLabel=q=>q.date?'אירוע: '+q.date.split('-').reverse().join('.')+' · ':'';
   A.innerHTML=hdr('היסטוריית הצעות מחיר',1)+`<div class=wrap><div class=actions><button class="action primary" onclick="newQuote()">+ הצעה חדשה</button></div><div class=h>ההצעות נשמרות במכשיר הזה</div>${S.history.length?S.history.map((h,i)=>`<div style="display:grid;grid-template-columns:1fr 46px;gap:6px;align-items:stretch;margin:4px 10px"><button class="f history-row" style="width:100%;margin:0" onclick="loadQuote(${i})"><span><b>${esc(h.customer||'הצעה ללא שם')}</b><small>${esc(dateLabel(h))}נשמרה ${new Date(h.updated).toLocaleDateString('he-IL')}</small></span><bdi>₪${fmt(quoteTotals(h).total)}</bdi></button><button class=action aria-label="מחיקת הצעה" style="min-height:56px" onclick="delQuote(${i})">מחק</button></div>`).join(''):'<div class=card>עדיין אין הצעות בהיסטוריה. אפשר לשמור הצעה ממסך הסיכום.</div>'}</div><div class=sheet id=sheet></div>`;
@@ -366,7 +372,7 @@ function render(){
  }
  const sh=document.getElementById('sheet');
  if(sh&&modal){sh.style.display='flex';sh.onclick=e=>{if(e.target===sh)back()};
- if(modal==='pick')drawPick();else if(modal==='item')itemSheet();else if(modal==='category')categorySheet();else if(modal==='cats')catsSheet();else if(modal==='catdel')catDelSheet();else if(modal==='remind')remindSheet();else if(modal==='newq')newqSheet();else if(modal==='price'||modal==='fish')lineSheet();}
+ if(modal==='pick')drawPick();else if(modal==='item')itemSheet();else if(modal==='category')categorySheet();else if(modal==='cats')catsSheet();else if(modal==='catdel')catDelSheet();else if(modal==='remind')remindSheet();else if(modal==='newq')newqSheet();else if(modal==='kwarn')kwarnSheet();else if(modal==='price'||modal==='fish')lineSheet();}
 }
 function grouped(list,fn,inPicker=false){
  if(tab!=='הכל')return list.map(fn);const arr=[];
@@ -500,13 +506,23 @@ function zhName(w){
  if(w.fish&&ZH_FISH[w.fish])base+='('+ZH_FISH[w.fish]+')';
  return base;
 }
-function kitchenHtml(){
+function kitchenSig(){return JSON.stringify([sortedRows().map(w=>[w.name,w.qty,w.fish||'']),S.quote.readyTime||''])}
+const EQUIP=[['מגשים וקופסאות','托盘和餐盒'],['רטבים','酱料'],['צ\'ופסטיקס','筷子'],['מפיות','餐巾纸'],['כלי הגשה','分餐用具']];
+function kitchenHtml(forPrint){
  const rs=sortedRows(),t=S.quote.readyTime||'';
- const rows=rs.map((w,i)=>{const zh=zhName(w);return `<tr><td>${i+1}</td><td>${esc(w.name)}${zh?`<div class=zh>${zh}</div>`:''}</td><td class=kq>${w.qty}</td></tr>`}).join('');
+ const rows=rs.map((w,i)=>{const zh=zhName(w);return `<tr><td>${i+1}</td><td>${esc(w.name)}${zh?`<div class=zh>${zh}</div>`:(forPrint?'':'<div class=zh style="color:#932c20">⚠ אין תרגום 未翻译</div>')}</td><td class=kq>${w.qty}</td></tr>`}).join('');
+ const now=new Date(),stamp=now.toLocaleDateString('he-IL')+' '+now.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
+ const stale=S.quote.kitchenSig&&S.quote.kitchenSig!==kitchenSig();
  return `<div class="paper kitchen"><h2>דף הכנה למטבח <span class=zh>厨房备餐单</span></h2>
  ${t?`<p class="c ktime">להיות מוכן ב־${esc(t)} <span class=zh>· 备好时间 ${esc(t)}</span></p>`:'<p class="c ktime">לא הוזנה שעת מוכנות <span class=zh>· 未填写时间</span></p>'}
- <table><thead><tr><th>#</th><th>מנה <span class=zh>菜品</span></th><th>כמות <span class=zh>数量</span></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+ <table><thead><tr><th>#</th><th>מנה <span class=zh>菜品</span></th><th>כמות <span class=zh>数量</span></th></tr></thead><tbody>${rows}</tbody></table>
+ <div class=h style="margin-top:10px">ציוד ואריזה <span class=zh>打包用品</span></div><div class=equip>${EQUIP.map(([h,z])=>`<span>☐ ${h} <span class=zh>${z}</span></span>`).join('')}</div>
+ <p class="c" style="font-size:11px;color:#678;margin-top:8px">הופק ב־${stamp} <span class=zh>· 打印时间 ${stamp}</span>${stale?' · <b style="color:#932c20">עודכן מאז ההדפסה הקודמת 已更新</b>':''}</p></div>`;
 }
+function printKitchen(){const missing=sortedRows().filter(w=>!zhName(w));if(missing.length)openModal('kwarn');else doPrintKitchen();}
+function kwarnSheet(){const missing=sortedRows().filter(w=>!zhName(w));
+ document.getElementById('sheet').innerHTML=`<div>${sheetTitle('חסר תרגום לסינית')}<div class=card style="margin:10px">${missing.length===1?'מנה אחת':missing.length+' מנות'} ללא תרגום יופיעו בעברית בלבד:<br><b>${missing.map(w=>esc(w.name)).join('<br>')}</b></div><button class=btn onclick="doPrintKitchen()">הדפס בכל זאת</button><button class="btn btn2" onclick="back()">חזרה</button></div>`;}
+function doPrintKitchen(){modal='';render();setTimeout(()=>window.print(),60);}
 let pdfFile=null,pdfEpoch=0;
 function makePDF(){if(!archive())return;go('pdf');}
 async function prepareShare(){
@@ -553,7 +569,14 @@ function shareWA(){
  const txt='*הצעת מחיר'+(S.quote.customer?' ל'+S.quote.customer:'')+'*\n'+rs.map((w,i)=>(i+1)+'. '+rowName(w)+' x'+w.qty+(w.free?' (ללא חיוב)':np(w)?' - דרוש מחיר':' - ₪'+fmt(w.qty*w.price))).join('\n')+'\nהנחה '+S.quote.discount+'%: -₪'+fmt(t.d)+'\n*סה"כ ₪'+fmt(t.total)+' כולל מע"מ*';
  if(navigator.share)navigator.share({text:txt}).catch(()=>{});else window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener');
 }
-window.addEventListener('beforeprint',()=>{document.getElementById('paper').innerHTML=view==='kitchen'?kitchenHtml():paperHtml()});
+window.addEventListener('beforeprint',()=>{document.getElementById('paper').innerHTML=view==='kitchen'?kitchenHtml(true):paperHtml()});
+window.addEventListener('afterprint',()=>{if(view!=='kitchen')return;S.quote.kitchenSig=kitchenSig();S.quote.kitchenPrintedAt=Date.now();save();render();});
+window.addEventListener('storage',e=>{
+ if(e.key!==KEY||!e.newValue)return;
+ try{const d=JSON.parse(e.newValue);if(!d||typeof d!=='object'||!Array.isArray(d.items))return;
+ S=d;normalizeState();picked={};pickFish={};editLine=editId=editCat=null;modal='';menuOpen=false;
+ render();notice('האפליקציה פתוחה גם בלשונית אחרת — הנתונים נטענו מחדש');}catch(err){}
+});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 history.replaceState(navState(),'');
 render();
