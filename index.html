@@ -112,6 +112,7 @@ S.history=Array.isArray(S.history)?S.history:[];
 S.categories=Array.isArray(S.categories)?S.categories:[];
 S.catLabels=S.catLabels&&typeof S.catLabels==='object'&&!Array.isArray(S.catLabels)?S.catLabels:{};
 S.hiddenCats=Array.isArray(S.hiddenCats)?S.hiddenCats:[];
+S.lastBackup=+S.lastBackup||0;
 const catLabel=c=>(S.catLabels&&S.catLabels[c])||c;
 const cats=()=>[...new Set([...BUILTIN_CATS,...S.categories,...S.items.map(i=>i.cat).filter(Boolean)])].filter(c=>!S.hiddenCats.includes(c));
 const fishIds=[17,19,20,22];
@@ -208,7 +209,7 @@ function saveLineFish(){const v=document.getElementById('line-fish').value;if(!f
 function backButton(){return '<button class=back type=button aria-label="חזרה" onclick="back()">›</button>'}
 function sheetTitle(t){return `<div class=top style="position:static"><span>${backButton()}${t}</span></div>`}
 function hdr(t,hasBack){return `<div class=top><span>${hasBack?backButton():''}${t}</span><button type=button aria-label="תפריט" aria-expanded="${menuOpen}" onclick="toggleMenu()">⋮</button>
-<div class=menu id=menu style="display:${menuOpen?'block':'none'}"><button onclick="showHistory()">היסטוריית הצעות מחיר</button><button onclick="go('items')">רשימת הפריטים שלי</button><button onclick="go('rules')">חוקי חישוב כמות</button><button onclick="newQuote()">הצעה חדשה</button></div></div>`}
+<div class=menu id=menu style="display:${menuOpen?'block':'none'}"><button onclick="showHistory()">היסטוריית הצעות מחיר</button><button onclick="go('items')">רשימת הפריטים שלי</button><button onclick="go('rules')">חוקי חישוב כמות</button><button onclick="toggleMenu();exportBackup()">גיבוי לקובץ</button><button onclick="toggleMenu();importBackup()">שחזור מקובץ</button><button onclick="newQuote()">הצעה חדשה</button></div></div>`}
 function navState(){return {quoteApp:true,view,modal,menuOpen};}
 function toggleMenu(){if(menuOpen){back();return;}menuOpen=true;history.pushState(navState(),'');render();}
 function go(v){if(v===view){if(menuOpen)back();return;}const replace=menuOpen;view=v;modal='';menuOpen=false;history[replace?'replaceState':'pushState'](navState(),'');render();window.scrollTo(0,0);}
@@ -219,6 +220,45 @@ window.addEventListener('popstate',e=>{const n=e.state;view=n?.quoteApp?n.view:'
  if((modal==='price'||modal==='fish')&&!S.quote.rows.includes(editLine))modal='';render();window.scrollTo(0,0);});
 function newQuote(){if(!confirm('להתחיל הצעה חדשה? ההצעה הנוכחית תישמר בהיסטוריה.'))return;if(!archive())return;const old=S.quote;S.quote=blank();if(!save()){S.quote=old;return;}if(menuOpen&&view==='quote')back();else if(menuOpen){rootQuote();}else if(view!=='quote')go('quote');else render();}
 function showHistory(){if(archive())go('history');}
+function backupData(){return {app:'yoko-quotes',ver:1,exported:Date.now(),data:copy(S)}}
+function exportBackup(){
+ const blob=new Blob([JSON.stringify(backupData())],{type:'application/json'});
+ const a=document.createElement('a'),d=new Date(),p=n=>String(n).padStart(2,'0');
+ a.href=URL.createObjectURL(blob);
+ a.download=`yoko-quotes-backup-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}.json`;
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+ S.lastBackup=Date.now();save();notice('הגיבוי ירד לקובץ');
+}
+function importBackup(){
+ const inp=document.createElement('input');inp.type='file';inp.accept='application/json,.json';
+ inp.onchange=()=>{const f=inp.files&&inp.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{let b;try{b=JSON.parse(r.result)}catch(e){notice('הקובץ אינו קובץ גיבוי תקין');return}restoreBackup(b)};
+  r.onerror=()=>notice('קריאת הקובץ נכשלה');
+  r.readAsText(f)};
+ inp.click();
+}
+function restoreBackup(b){
+ const d=b&&b.data;
+ if(!d||typeof d!=='object'||!Array.isArray(d.items)||!d.items.length||!d.quote||typeof d.quote!=='object'){notice('הקובץ אינו קובץ גיבוי תקין');return}
+ const when=b.exported?new Date(b.exported).toLocaleString('he-IL'):'לא ידוע';
+ const nq=(Array.isArray(d.history)?d.history.length:0)+(hasQuote(d.quote)?1:0);
+ if(!confirm(`לשחזר את הגיבוי מ-${when}?\nהגיבוי כולל ${d.items.length} פריטים ו-${nq} הצעות.\nהנתונים הנוכחיים יוחלפו — לא ניתן לבטל.`))return;
+ const old=S;
+ S={...copy(defaults),...copy(d)};
+ S.quote=S.quote||blank();S.items=Array.isArray(S.items)?S.items:copy(defaults.items);S.rules={...defaults.rules,...S.rules};
+ S.nid=Math.max(60,+S.nid||0,...S.items.map(i=>(+i.id||0)+1));
+ S.quote.discount=Math.min(100,Math.max(0,+(S.quote.discount??S.rules.discount)||0));
+ S.history=Array.isArray(S.history)?S.history:[];
+ S.categories=Array.isArray(S.categories)?S.categories:[];
+ S.catLabels=S.catLabels&&typeof S.catLabels==='object'&&!Array.isArray(S.catLabels)?S.catLabels:{};
+ S.hiddenCats=Array.isArray(S.hiddenCats)?S.hiddenCats:[];
+ S.lastBackup=+S.lastBackup||0;
+ if(!save()){S=old;return}
+ editId=editLine=editCat=null;picked={};pickFish={};tab='הכל';
+ notice('הגיבוי שוחזר');
+ rootQuote();
+}
 function delQuote(i){const h=S.history[i];if(!h)return;
  const isCurrent=!!(S.quote.id&&h.id===S.quote.id);
  if(!confirm('למחוק לצמיתות את ההצעה'+(h.customer?' של '+h.customer:'')+'?'+(isCurrent?' ההצעה הפתוחה תתאפס.':'')))return;
