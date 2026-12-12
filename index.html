@@ -78,25 +78,25 @@ body{margin:0;background:#f3f9fd;color:#16324a;direction:rtl}
 <script src="vendor/jspdf.umd.min.js" defer></script>
 <script>
 const KEY='quoteapp.v1';
-const APP_VER='2026.12.12.7';
+const APP_VER='2026.12.12.8';
 const BUILTIN_CATS=['אגרולים','סלטים','חמגשיות','סושי'];
 const defaults={
  ver:5,items:[{id:1,name:"אגרולים ירקות",cat:"אגרולים",price:12,free:0,eff:"roll"},
  {id:2,name:"אגרולים עוף",cat:"אגרולים",price:0,free:0,eff:"roll"},
  {id:3,name:"סלט יאם יוקו גדול",cat:"סלטים",price:140,free:0,eff:""},
  {id:4,name:"סלט וואקמה גדול",cat:"סלטים",price:140,free:0,eff:""},
- {id:5,name:"אורז מאודה",cat:"חמגשיות",price:43,free:0,eff:"sides"},
- {id:6,name:"אורז מוקפץ",cat:"חמגשיות",price:43,free:0,eff:"sides"},
+ {id:5,name:"אורז מאודה",cat:"חמגשיות",price:53,free:0,eff:"sides"},
+ {id:6,name:"אורז מוקפץ",cat:"חמגשיות",price:53,free:0,eff:"sides"},
  {id:7,name:"תפוח אדמה ברוטב מתקתק",cat:"חמגשיות",price:0,free:0,eff:"sides"},
- {id:8,name:"ירקות מוקפצים",cat:"חמגשיות",price:0,free:0,eff:"sides"},
+ {id:8,name:"ירקות מוקפצים",cat:"חמגשיות",price:53,free:0,eff:"sides"},
  {id:9,name:"חצילים בטמפורה",cat:"חמגשיות",price:0,free:0,eff:"sides"},
- {id:10,name:"נודלס עם ירקות צמחוני",cat:"חמגשיות",price:57,free:0,eff:"sides"},
- {id:11,name:"נודלס עם ירקות צמחוני חריף",cat:"חמגשיות",price:0,free:0,eff:"sides"},
- {id:12,name:"עוף עם ירקות ברוטב מתקתק",cat:"חמגשיות",price:0,free:0,eff:"meat"},
- {id:13,name:"בקר עם ירקות ברוטב מתקתק",cat:"חמגשיות",price:0,free:0,eff:"meat"},
- {id:14,name:"עוף עם ירקות ברוטב סיצ׳ואן חריף",cat:"חמגשיות",price:0,free:0,eff:"meat"},
- {id:15,name:"בקר עם ירקות ברוטב סיצ׳ואן חריף",cat:"חמגשיות",price:0,free:0,eff:"meat"},
- {id:16,name:"עוף חמוץ מתוק",cat:"חמגשיות",price:71,free:0,eff:"meat"},
+ {id:10,name:"נודלס עם ירקות צמחוני",cat:"חמגשיות",price:66,free:0,eff:"sides"},
+ {id:11,name:"נודלס עם ירקות צמחוני חריף",cat:"חמגשיות",price:66,free:0,eff:"sides"},
+ {id:12,name:"עוף עם ירקות ברוטב מתקתק",cat:"חמגשיות",price:83,free:0,eff:"meat"},
+ {id:13,name:"בקר עם ירקות ברוטב מתקתק",cat:"חמגשיות",price:86,free:0,eff:"meat"},
+ {id:14,name:"עוף עם ירקות ברוטב סיצ׳ואן חריף",cat:"חמגשיות",price:83,free:0,eff:"meat"},
+ {id:15,name:"בקר עם ירקות ברוטב סיצ׳ואן חריף",cat:"חמגשיות",price:86,free:0,eff:"meat"},
+ {id:16,name:"עוף חמוץ מתוק",cat:"חמגשיות",price:83,free:0,eff:"meat"},
  {id:17,name:"סושי דגים 96 יח׳",cat:"סושי",price:470,free:0,eff:"large",feeds:6},
  {id:19,name:"סושי דגים/צמחוני 96 יח׳",cat:"סושי",price:450,free:0,eff:"large",feeds:6},
  {id:18,name:"סושי צמחוני 96 יח׳",cat:"סושי",price:360,free:0,eff:"large",feeds:6},
@@ -159,6 +159,22 @@ function orderFix(){
  S.orderFixV1=1;save();
 }
 orderFix();
+function priceFix(){
+ if(S.priceFixV1)return;
+ const price=n=>{
+  if(/אורז מאודה|אורז מוקפץ|ירקות מוקפצים/.test(n))return 53;
+  if(/נודלס/.test(n))return 66;
+  if(/עוף חמוץ מתוק/.test(n))return 83;
+  if(/טופו/.test(n))return 74;
+  if(/עוף/.test(n)&&/סיצ׳ואן|סצ׳ואן/.test(n))return 83;
+  if(/בקר/.test(n)&&/סיצ׳ואן|סצ׳ואן/.test(n))return 86;
+  if(/עוף/.test(n)&&/ירקות/.test(n))return 83;
+  if(/בקר/.test(n)&&/ירקות/.test(n))return 86;
+  return null};
+ S.items.forEach(it=>{if(it.cat!=='חמגשיות')return;const p=price(it.name);if(p!==null)it.price=p});
+ S.priceFixV1=1;save();
+}
+priceFix();
 const fishIds=[17,19,20,22];
 const fishNames={raw:'דגים נאים',fried:'דגים מטוגנים',both:'דגים נאים ומטוגנים'};
 const dispName=it=>it.cat==='חמגשיות'?'חמגשית '+it.name+' גדולה':it.name;
