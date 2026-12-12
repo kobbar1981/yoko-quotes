@@ -64,6 +64,7 @@ body{margin:0;background:#f3f9fd;color:#16324a;direction:rtl}
 .pdf-stage{position:fixed;top:0;left:-20000px;width:680px;pointer-events:none}.pdf-stage .paper{width:680px;margin:0;box-shadow:none}.paper tr{break-inside:avoid}.paper td,.paper .who{overflow-wrap:anywhere}.paper th:first-child{width:30px}.paper th:nth-last-child(-n+3){white-space:nowrap}
 .zh{font-family:"Noto Sans CJK SC","Noto Sans SC",sans-serif;font-size:12px;color:#345}
 .equip{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;padding:4px 2px}
+.knote{font-size:12px;color:#58430e;font-weight:600}
 .ver{text-align:center;font-size:11px;color:#7a93a8;padding:8px;background:#fff}
 .kitchen h2 .zh{display:block;font-size:14px;font-weight:400}
 .kitchen .kq{font-weight:800;font-size:16px;text-align:center}
@@ -77,7 +78,7 @@ body{margin:0;background:#f3f9fd;color:#16324a;direction:rtl}
 <script src="vendor/jspdf.umd.min.js" defer></script>
 <script>
 const KEY='quoteapp.v1';
-const APP_VER='2026.12.12.6';
+const APP_VER='2026.12.12.7';
 const BUILTIN_CATS=['אגרולים','סלטים','חמגשיות','סושי'];
 const defaults={
  ver:5,items:[{id:1,name:"אגרולים ירקות",cat:"אגרולים",price:12,free:0,eff:"roll"},
@@ -178,7 +179,7 @@ function archive(){
  if(save())return true;S.history=oldHistory;S.quote=oldQuote;return false;
 }
 function saveQuote(){if(!hasQuote(S.quote)){notice('יש למלא פרטי הצעה לפני השמירה');return}if(archive())notice('ההצעה נשמרה בהיסטוריה');}
-let view='quote',modal='',tab='הכל',menuOpen=false,editId=null,picked={},pickFish={},sType='',sFish='',editLine=null,editCat=null,pendingAdd=null;
+let view='quote',modal='',tab='הכל',menuOpen=false,editId=null,picked={},pickFish={},sType='',sFish='',editLine=null,editCat=null,pendingAdd=null,pickSearch='';
 const fmt=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const EFF={small:'פלטה קטנה',large:'פלטה גדולה'};
 function np(w){return !w.free&&!(w.price>0)}
@@ -237,16 +238,19 @@ function rowsHtml(){
  return sortedRows().map(w=>{const i=S.quote.rows.indexOf(w);
  const pc=w.free?'ללא חיוב':np(w)?'<b style="color:#c0392b">דרוש מחיר</b>':'₪'+fmt(w.qty*w.price)+(w.qty>1?`<small style="display:block;color:#405e78;font-size:11px">${w.qty} × ₪${fmt(w.price)}</small>`:'');
  const fish=hasFish(itemFor(w))||w.fish?`<button class=fishline onclick="openLine(${i},'fish')">${esc(fishNames[w.fish]||'בחירת סוג דגים')}</button>`:'';
- return `<div class="row ${w.free?'free':''}"><span>${esc(w.name)}${fish}</span><div class=q><b onclick="chg(${i},1)">+</b><span>${w.qty}</span><b onclick="chg(${i},-1)">−</b></div><button class="p lineprice" onclick="openLine(${i},'price')">${pc}<span>עריכה</span></button></div>`}).join('');
+ const note=w.note?`<small style="display:block;color:#58430e">${esc(w.note)}</small>`:'';
+ return `<div class="row ${w.free?'free':''}"><span>${esc(w.name)}${fish}${note}</span><div class=q><b onclick="chg(${i},1)">+</b><span>${w.qty}</span><b onclick="chg(${i},-1)">−</b></div><button class="p lineprice" onclick="openLine(${i},'price')">${pc}<span>עריכה</span></button></div>`}).join('');
 }
 function openLine(i,kind){editLine=S.quote.rows[i];if(editLine)openModal(kind);}
 function lineSheet(){
  const sh=document.getElementById('sheet'),w=editLine;if(!w)return;
- const body=modal==='fish'?`<label class="f fish-choice">${fishSelect(w.fish||'','', 'line-fish')}</label><button class=btn onclick="saveLineFish()">שמירה</button>`:`<form onsubmit="saveLinePrice(event)"><label class=f><input id=line-price type=number min=0 step=0.01 value="${w.price>0?w.price:''}" required inputmode=decimal><small>מחיר ליחידה (₪)</small></label><div class=h>השינוי חל רק על השורה בהצעה הזו</div><button class=btn type=submit>שמירת מחיר</button><button class="btn btn2" type=button onclick="makeFree()">סימון ללא חיוב</button></form>`;
- sh.innerHTML=`<div>${sheetTitle(modal==='fish'?'סוג הדגים':'עריכת מחיר בהצעה')}<div class=h>${esc(w.name)}</div>${body}</div>`;
+ const body=modal==='fish'?`<label class="f fish-choice">${fishSelect(w.fish||'','', 'line-fish')}</label><button class=btn onclick="saveLineFish()">שמירה</button>`:`<form onsubmit="saveLinePrice(event)"><label class=f><input id=line-price type=number min=0 step=0.01 value="${w.price>0?w.price:''}" inputmode=decimal><small>מחיר ליחידה (₪)</small></label><label class=f><input id=line-note maxlength=120 value="${esc(w.note||'')}" placeholder="למשל: בלי בצל"><small>הערה למטבח</small></label><div class=h>השינוי חל רק על השורה בהצעה הזו</div><button class=btn type=submit>שמירה</button><button class="btn btn2" type=button onclick="makeFree()">סימון ללא חיוב</button></form>`;
+ sh.innerHTML=`<div>${sheetTitle(modal==='fish'?'סוג הדגים':'עריכת שורה')}<div class=h>${esc(w.name)}</div>${body}</div>`;
 }
-function saveLinePrice(e){e.preventDefault();const amount=document.getElementById('line-price').valueAsNumber;if(!editLine||!Number.isFinite(amount)||amount<0)return;
- editLine.price=Math.round(amount*100)/100;editLine.free=amount===0?1:0;editLine.priceOverride=true;save();back();}
+function saveLinePrice(e){e.preventDefault();const amount=document.getElementById('line-price').valueAsNumber;if(!editLine)return;
+ if(Number.isFinite(amount)&&amount>=0){editLine.price=Math.round(amount*100)/100;editLine.free=amount===0?1:0;editLine.priceOverride=true;}
+ editLine.note=(document.getElementById('line-note').value||'').trim();
+ save();back();}
 function makeFree(){if(!editLine)return;editLine.free=1;editLine.priceOverride=true;save();back();}
 function saveLineFish(){const v=document.getElementById('line-fish').value;if(!fishNames[v]||!editLine){notice('יש לבחור סוג דגים');return;}editLine.fish=v;save();back();}
 function backButton(){return '<button class=back type=button aria-label="חזרה" onclick="back()">›</button>'}
@@ -372,7 +376,7 @@ function render(){
  }
  const sh=document.getElementById('sheet');
  if(sh&&modal){sh.style.display='flex';sh.onclick=e=>{if(e.target===sh)back()};
- if(modal==='pick')drawPick();else if(modal==='item')itemSheet();else if(modal==='category')categorySheet();else if(modal==='cats')catsSheet();else if(modal==='catdel')catDelSheet();else if(modal==='remind')remindSheet();else if(modal==='newq')newqSheet();else if(modal==='kwarn')kwarnSheet();else if(modal==='price'||modal==='fish')lineSheet();}
+ if(modal==='pick')drawPick();else if(modal==='item')itemSheet();else if(modal==='category')categorySheet();else if(modal==='cats')catsSheet();else if(modal==='catdel')catDelSheet();else if(modal==='remind')remindSheet();else if(modal==='newq')newqSheet();else if(modal==='kwarn')kwarnSheet();else if(modal==='order')orderSheet(editCat);else if(modal==='price'||modal==='fish')lineSheet();}
 }
 function grouped(list,fn,inPicker=false){
  if(tab!=='הכל')return list.map(fn);const arr=[];
@@ -391,7 +395,17 @@ function saveCategory(e){e.preventDefault();const c=document.getElementById('cat
  if(c==='הכל'||cats().includes(c)){notice('קטגוריה בשם הזה כבר קיימת');return;}
  if(S.hiddenCats.includes(c)){S.hiddenCats=S.hiddenCats.filter(x=>x!==c);if(!save())return;tab=c;back();return;}
  S.categories.push(c);if(!save()){S.categories.pop();return;}tab=c;back();}
-function catsSheet(){document.getElementById('sheet').innerHTML=`<div>${sheetTitle('ניהול קטגוריות')}<div class=h>שינוי שם או מחיקה של קטגוריה לא משנים הצעות שמורות</div>`+cats().map((c,i)=>{const n=S.items.filter(it=>it.cat===c).length;return `<div class=f><span>${esc(catLabel(c))} <small style="color:#6b8aa3">${n?n+' פריטים':'ריקה'}</small></span><span style="white-space:nowrap;display:flex;gap:6px"><button class=action style="min-height:36px" onclick="renameCat(cats()[${i}])">שינוי שם</button><button class=action style="min-height:36px" onclick="delCat(cats()[${i}])">מחיקה</button></span></div>`}).join('')+`</div>`;}
+function catsSheet(){document.getElementById('sheet').innerHTML=`<div>${sheetTitle('ניהול קטגוריות')}<div class=h>שינוי שם או מחיקה של קטגוריה לא משנים הצעות שמורות</div>`+cats().map((c,i)=>{const n=S.items.filter(it=>it.cat===c).length;return `<div class=f><span>${esc(catLabel(c))} <small style="color:#6b8aa3">${n?n+' פריטים':'ריקה'}</small></span><span style="white-space:nowrap;display:flex;gap:6px"><button class=action style="min-height:36px" ${n?'':'disabled'} onclick="openOrder(cats()[${i}])">סידור</button><button class=action style="min-height:36px" onclick="renameCat(cats()[${i}])">שינוי שם</button><button class=action style="min-height:36px" onclick="delCat(cats()[${i}])">מחיקה</button></span></div>`}).join('')+`</div>`;}
+function openOrder(c){if(!c)return;editCat=c;openModal('order');}
+function orderSheet(c){
+ const items=S.items.filter(it=>it.cat===c);
+ document.getElementById('sheet').innerHTML=`<div>${sheetTitle('סידור מנות: '+esc(catLabel(c)))}<div class=h>החיצים מזיזים מנה בתוך הקטגוריה</div>`+items.map((it,k)=>`<div class=f><span>${esc(it.name)}</span><span style="white-space:nowrap;display:flex;gap:6px"><button class=action style="min-height:36px" ${k===0?'disabled':''} onclick="moveItem(${k},-1)">▲</button><button class=action style="min-height:36px" ${k===items.length-1?'disabled':''} onclick="moveItem(${k},1)">▼</button></span></div>`).join('')+`</div>`;
+}
+function moveItem(k,d){const c=editCat,idxs=S.items.map((it,x)=>it.cat===c?x:-1).filter(x=>x>=0);const j=k+d;
+ if(j<0||j>=idxs.length)return;
+ const a=idxs[k],b=idxs[j];[S.items[a],S.items[b]]=[S.items[b],S.items[a]];
+ if(!save())return;
+ orderSheet(c);}
 function renameCat(c){if(!c)return;editCat=c;openModal('category');}
 function delCat(c){if(!c)return;editCat=c;const n=S.items.filter(i=>i.cat===c).length;
  if(n)openModal('catdel');
@@ -445,12 +459,13 @@ function fishSelect(v,change='',id=''){
 }
 function planFish(p){return (p.a&&hasFish(p.L))||(p.b&&hasFish(p.M));}
 function addSushi(){const p=sushiPlan();if(!p||planFish(p)&&!fishNames[sFish])return;askReminder(()=>{if(p.a)addRow(p.L,p.a,hasFish(p.L)?sFish:'');if(p.b)addRow(p.M,p.b,hasFish(p.M)?sFish:'');autoFill();save();});}
-function openPick(){picked={};pickFish={};sType='';sFish='';tab='הכל';openModal('pick');}
+function openPick(){picked={};pickFish={};sType='';sFish='';tab='הכל';pickSearch='';openModal('pick');}
 function drawPick(){
  const sh=document.getElementById('sheet');const old=sh.firstElementChild,st=old?old.scrollTop:0,tabScroll=sh.querySelector('.tabs')?.scrollLeft||0;
- const list=S.items.filter(i=>tab==='הכל'||i.cat===tab),needsFish=Object.keys(picked).some(id=>hasFish(S.items.find(i=>i.id==id))&&!pickFish[id]);
- sh.innerHTML=`<div>${sheetTitle('בחרו מנות להצעה')}<div class="card reminder"><b>תזכורת: מנות מיוחדות</b><br>בדקו אם נדרשות מנות ללא גלוטן או התאמות לאלרגיות. יש לאשר התאמות מול המטבח.</div>${tabsHtml(true)}`+(tab==='סושי'?sushiBox():'')+grouped(list,i=>`<div class=row style="grid-template-columns:1fr 80px" onclick="pk(${+i.id})"><span><span class="chk ${picked[i.id]?'on':''}">${picked[i.id]?'✓':''}</span>${esc(i.name)}</span><span class=p>${i.free?'ללא חיוב':(i.price?'₪'+fmt(i.price):'<b style=color:#c0392b>דרוש מחיר</b>')}</span></div>${picked[i.id]&&hasFish(i)?`<label class="f fish-choice">${fishSelect(pickFish[i.id],`pickFish[${+i.id}]=this.value;drawPick()`)}</label>`:''}`,true).join('')+`<div class=f onclick="customRow()" style="color:#1d6fa5;font-weight:700;justify-content:center">+ שורה מותאמת (למשל ללא חיוב)</div><div class=pick-actions>${needsFish?'<div class=warn>יש לבחור סוג דגים לכל מגש עם דגים</div>':''}<button class=btn onclick="addPicked()" ${needsFish||!Object.keys(picked).length?'disabled':''}>הוסף ${Object.keys(picked).length||''} נבחרו</button></div></div>`;
+ const list=S.items.filter(i=>(tab==='הכל'||i.cat===tab)&&(!pickSearch||i.name.includes(pickSearch))),needsFish=Object.keys(picked).some(id=>hasFish(S.items.find(i=>i.id==id))&&!pickFish[id]);
+ sh.innerHTML=`<div>${sheetTitle('בחרו מנות להצעה')}<div class="card reminder"><b>תזכורת: מנות מיוחדות</b><br>בדקו אם נדרשות מנות ללא גלוטן או התאמות לאלרגיות. יש לאשר התאמות מול המטבח.</div><label class=f><input id=pick-search placeholder="חיפוש מנה" value="${esc(pickSearch)}" oninput="pickSearch=this.value;drawPick()"><small>חיפוש</small></label>${tabsHtml(true)}`+(tab==='סושי'?sushiBox():'')+grouped(list,i=>`<div class=row style="grid-template-columns:1fr 80px" onclick="pk(${+i.id})"><span><span class="chk ${picked[i.id]?'on':''}">${picked[i.id]?'✓':''}</span>${esc(i.name)}</span><span class=p>${i.free?'ללא חיוב':(i.price?'₪'+fmt(i.price):'<b style=color:#c0392b>דרוש מחיר</b>')}</span></div>${picked[i.id]&&hasFish(i)?`<label class="f fish-choice">${fishSelect(pickFish[i.id],`pickFish[${+i.id}]=this.value;drawPick()`)}</label>`:''}`,true).join('')+`<div class=f onclick="customRow()" style="color:#1d6fa5;font-weight:700;justify-content:center">+ שורה מותאמת (למשל ללא חיוב)</div><div class=pick-actions>${needsFish?'<div class=warn>יש לבחור סוג דגים לכל מגש עם דגים</div>':''}<button class=btn onclick="addPicked()" ${needsFish||!Object.keys(picked).length?'disabled':''}>הוסף ${Object.keys(picked).length||''} נבחרו</button></div></div>`;
  sh.firstElementChild.scrollTop=st;sh.querySelector('.tabs').scrollLeft=tabScroll;
+ if(pickSearch){const ps=document.getElementById('pick-search');if(ps){ps.focus();ps.setSelectionRange(ps.value.length,ps.value.length);}}
 }
 function customRow(){const n=prompt('שם השורה')?.trim();if(!n)return;const v=prompt('כמות','1');if(v===null)return;const q=+v;if(!Number.isInteger(q)||q<=0){notice('יש להזין כמות שלמה וחיובית');return;}const p=prompt('מחיר ליחידה (ריק = ללא חיוב)','');if(p===null)return;const pr=+p;if(!Number.isFinite(pr)||pr<0){notice('יש להזין מחיר תקין');return;}S.quote.rows.push({itemId:0,custom:true,name:n,qty:q,price:pr,free:pr?0:1});save();back();}
 function pk(id){picked[id]=!picked[id];if(!picked[id]){delete picked[id];delete pickFish[id];}drawPick()}
@@ -506,11 +521,11 @@ function zhName(w){
  if(w.fish&&ZH_FISH[w.fish])base+='('+ZH_FISH[w.fish]+')';
  return base;
 }
-function kitchenSig(){return JSON.stringify([sortedRows().map(w=>[w.name,w.qty,w.fish||'']),S.quote.readyTime||''])}
+function kitchenSig(){return JSON.stringify([sortedRows().map(w=>[w.name,w.qty,w.fish||'',w.note||'']),S.quote.readyTime||''])}
 const EQUIP=[['מגשים וקופסאות','托盘和餐盒'],['רטבים','酱料'],['צ\'ופסטיקס','筷子'],['מפיות','餐巾纸'],['כלי הגשה','分餐用具']];
 function kitchenHtml(forPrint){
  const rs=sortedRows(),t=S.quote.readyTime||'';
- const rows=rs.map((w,i)=>{const zh=zhName(w);return `<tr><td>${i+1}</td><td>${esc(w.name)}${zh?`<div class=zh>${zh}</div>`:(forPrint?'':'<div class=zh style="color:#932c20">⚠ אין תרגום 未翻译</div>')}</td><td class=kq>${w.qty}</td></tr>`}).join('');
+ const rows=rs.map((w,i)=>{const zh=zhName(w);return `<tr><td>${i+1}</td><td>${esc(w.name)}${zh?`<div class=zh>${zh}</div>`:(forPrint?'':'<div class=zh style="color:#932c20">⚠ אין תרגום 未翻译</div>')}${w.note?`<div class=knote>הערה: ${esc(w.note)}</div>`:''}</td><td class=kq>${w.qty}</td></tr>`}).join('');
  const now=new Date(),stamp=now.toLocaleDateString('he-IL')+' '+now.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
  const stale=S.quote.kitchenSig&&S.quote.kitchenSig!==kitchenSig();
  return `<div class="paper kitchen"><h2>דף הכנה למטבח <span class=zh>厨房备餐单</span></h2>
