@@ -115,6 +115,20 @@ S.hiddenCats=Array.isArray(S.hiddenCats)?S.hiddenCats:[];
 S.lastBackup=+S.lastBackup||0;
 const catLabel=c=>(S.catLabels&&S.catLabels[c])||c;
 const cats=()=>[...new Set([...BUILTIN_CATS,...S.categories,...S.items.map(i=>i.cat).filter(Boolean)])].filter(c=>!S.hiddenCats.includes(c));
+const WOK_SEED=[['פאד תאי',64],['צ׳אנג מאי',67],['פרייד רייס',64],['בייג׳ינג',67],['פאד קאו',64],['נודלס סלמון',69],['הקלאסית',64],['ספייסי נאטס נודלס',66]];
+function seedWok(){
+ if(S.seededWok)return;
+ const cat=cats().find(c=>c==='מנות ווק')||cats().find(c=>c.includes('ווק'))||'מנות ווק';
+ if(!cats().includes(cat))S.categories.push(cat);
+ const names=new Set(S.items.map(i=>i.name));
+ WOK_SEED.forEach(([n,p])=>{
+  const pn=n+' (אישית)',tn='חמגשית '+n;
+  if(!names.has(pn))S.items.push({id:S.nid++,name:pn,cat,price:p,free:0,eff:''});
+  if(!names.has(tn))S.items.push({id:S.nid++,name:tn,cat,price:Math.round(p*1.5),free:0,eff:'sides'});
+ });
+ S.seededWok=1;save();
+}
+seedWok();
 const fishIds=[17,19,20,22];
 const fishNames={raw:'דגים נאים',fried:'דגים מטוגנים',both:'דגים נאים ומטוגנים'};
 const dispName=it=>it.cat==='חמגשיות'?'חמגשית '+it.name+' גדולה':it.name;
