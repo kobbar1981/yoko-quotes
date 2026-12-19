@@ -235,10 +235,18 @@ function autoFill(){
   if(n<=0)return;
   const fixed=rows.filter(w=>eff(w)===e&&!w.auto).reduce((a,w)=>a+w.qty,0);
   const left=Math.max(0,n-fixed),alloc=Math.max(left,rs.length);
-  const wt=w=>e==='sides'&&/נודלס|אורז מוקפץ/.test(w.name)?2:1;
+  const wt=w=>{
+   if(e==='sides')return /נודלס|אורז מוקפץ/.test(w.name)?2:1;
+   if(e==='meat'&&Number(itemFor(w)?.id)===16)return 2; // Built-in sweet-and-sour chicken, even if renamed.
+   return 1;
+  };
   const tw=rs.reduce((a,w)=>a+wt(w),0);
-  rs.forEach(w=>{w.qty=1;w.f=(alloc-rs.length)*wt(w)/tw});
-  let extra=alloc-rs.length;
+  // Use full weighted quotas for meat when each selected auto row can get at least one tray.
+  // Otherwise retain the existing one-per-row minimum. Do not change the side split.
+  const min=e==='meat'&&tw>rs.length&&alloc>=tw?0:1;
+  const pool=alloc-min*rs.length;
+  rs.forEach(w=>{w.qty=min;w.f=pool*wt(w)/tw});
+  let extra=pool;
   rs.forEach(w=>{const k=Math.floor(w.f);w.qty+=k;extra-=k;w.f-=k});
   rs.slice().sort((a,b)=>b.f-a.f||wt(b)-wt(a)).forEach(w=>{if(extra>0){w.qty++;extra--}});
   rs.forEach(w=>delete w.f);
